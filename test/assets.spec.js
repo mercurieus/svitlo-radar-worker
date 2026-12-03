@@ -2,7 +2,15 @@ import { SELF, env } from 'cloudflare:test';
 import { describe, it, expect } from 'vitest';
 
 describe('dashboard and API routing', () => {
-  it('serves the dashboard at the root', async () => {
+  it('redirects the public homepage to Pages and preserves its query', async () => {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await SELF.fetch('https://example.com/?debug=1', { method, redirect: 'manual' });
+      expect(response.status).toBe(302);
+      expect(response.headers.get('location')).toBe('https://svitlo-radar.pages.dev/?debug=1');
+    }
+  });
+
+  it('keeps the dashboard available through the asset binding', async () => {
     const response=await env.ASSETS.fetch('https://example.com/');
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');

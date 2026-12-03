@@ -136,6 +136,9 @@ export default {
   },
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
+      return Response.redirect("https://svitlo-radar.pages.dev/" + url.search, 302);
+    }
     if (url.pathname === "/api/address-directory") return addressDirectory(request, url);
     if (!["/api/status", "/api/groups", "/api/schedule"].includes(url.pathname)) return json({ error: "Not found" }, 404);
     if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);

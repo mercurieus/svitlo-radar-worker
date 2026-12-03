@@ -63,12 +63,18 @@ export function currentSchedule(slots, now) {
   }
   if (power !== 'on') return { power };
 
-  const next = upcoming.find(slot => slot.state === 'off' || slot.state === 'unknown');
-  if (next?.state !== 'off') return { power };
+  const next = upcoming.find(slot => slot.state !== 'on');
+  if (!next) return { power };
+  if (next.state !== 'off') return { power, next };
 
-  // Only give a duration when the end of the outage is covered.
+  // Keep a possible restoration separate from confirmed scheduled power.
   const nextIndex = slots.indexOf(next, index + 1);
-  const end = slots.slice(nextIndex + 1).find(slot => slot.state !== 'off');
+  const endIndex = slots.findIndex((slot, i) => i > nextIndex && slot.state !== 'off');
+  const end = slots[endIndex];
+  if (end?.state === 'maybe') {
+    const afterPossible = slots.slice(endIndex + 1).find(slot => slot.state !== 'maybe');
+    return { power, next, possible: end, end: afterPossible?.state === 'on' ? afterPossible : undefined };
+  }
   const endsWithPower = end?.state === 'on';
   return {
     power,

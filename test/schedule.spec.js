@@ -59,9 +59,35 @@ describe('current schedule summary', () => {
 
   it('distinguishes possible power at midnight from the next powered slot', () => {
     const slots = slotsFor([0, 1, 2, 0]);
-    expect(currentSchedule(slots, new Date('2026-11-12T21:15:00Z'))).toMatchObject({ power: 'on', end: undefined });
+    expect(currentSchedule(slots, new Date('2026-11-12T21:15:00Z'))).toMatchObject({
+      power: 'on', next: { from: '23:30' }, possible: { from: '00:00' }, end: { from: '00:30' },
+    });
     expect(currentSchedule(slots, new Date('2026-11-12T21:45:00Z'))).toMatchObject({
       power: 'off', next: { from: '00:30' }, uncertain: true, possible: { from: '00:00' },
+    });
+  });
+
+  it('shows possible power without claiming a restoration past a missing slot', () => {
+    const before = new Date('2026-11-12T21:15:00Z');
+    expect(currentSchedule(slotsFor([0, 1, 2, 9]), before)).toMatchObject({
+      power: 'on', next: { from: '23:30' }, possible: { from: '00:00' }, end: undefined,
+    });
+    expect(currentSchedule(slotsFor([0, 1, 9, 0]), before)).toMatchObject({
+      power: 'on', next: { from: '23:30' }, end: undefined,
+    });
+  });
+
+  it('shows possible power before a later outage', () => {
+    const before = new Date('2026-11-12T21:15:00Z');
+    expect(currentSchedule(slotsFor([0, 2, 1, 0]), before)).toMatchObject({
+      power: 'on', next: { state: 'maybe', from: '23:30' },
+    });
+  });
+
+  it('shows a gap before a later outage without inferring continuous power', () => {
+    const before = new Date('2026-11-12T21:15:00Z');
+    expect(currentSchedule(slotsFor([0, 9, 1, 0]), before)).toMatchObject({
+      power: 'on', next: { state: 'unknown', from: '23:30' },
     });
   });
 

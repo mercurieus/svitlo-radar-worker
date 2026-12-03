@@ -10,9 +10,11 @@ describe('dashboard and API routing', () => {
     expect(html).toContain('SvitloRadar');
     expect(html).toContain('src="/app.js"');
     expect(html).toContain('rel="icon" href="/favicon.svg"');
+    expect(html).toContain('src="/vendor/choices-11.2.4/choices.min.js"');
+    expect(html).toContain('src="/vendor/astronomy-engine-2.1.19/astronomy.min.js"');
   });
   it('serves the dashboard stylesheet, skyline, and favicon', async () => {
-    const assets = [['/dashboard.css', 'text/css'], ['/skyline.webp', 'image/webp'], ['/skyline-outage.webp', 'image/webp'], ['/favicon.svg', 'image/svg+xml']];
+    const assets = [['/dashboard.css', 'text/css'], ['/skyline.webp', 'image/webp'], ['/skyline-outage.webp', 'image/webp'], ['/favicon.svg', 'image/svg+xml'], ['/vendor/choices-11.2.4/choices.min.css', 'text/css']];
     for (const [path, type] of assets) {
       const response = await env.ASSETS.fetch('https://example.com' + path);
       expect(response.status).toBe(200);
@@ -20,7 +22,11 @@ describe('dashboard and API routing', () => {
     }
   });
   it('serves the frontend modules', async () => {
-    for (const path of ['/app.js','/schedule.js']) {
+    const modules = [
+      '/app.js', '/group-picker.js', '/schedule.js', '/schedule-view.js', '/sky-view.js', '/lunar.js',
+      '/vendor/choices-11.2.4/choices.min.js', '/vendor/astronomy-engine-2.1.19/astronomy.min.js',
+    ];
+    for (const path of modules) {
       const response=await env.ASSETS.fetch('https://example.com'+path);
       expect(response.status).toBe(200);
       expect(response.headers.get('content-type')).toContain('javascript');

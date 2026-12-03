@@ -10,14 +10,18 @@ The visual reference is the original [02:33 dashboard mockup](design/dashboard-m
 
 Open [SvitloRadar](https://svitlo-radar.hexace.workers.dev/) for the Ukrainian
 web dashboard. It includes a Kyiv clock, a 24-hour dial, group selection, today/tomorrow
-schedules, and cache freshness. The skyline follows the selected group’s current scheduled state. Powered intervals
-show green lighting and glowing time markers. Possible outages show pulsing
-amber lighting, and scheduled outages show a darker skyline with twinkling stars.
-The dashboard respects reduced-motion settings. Add `?debug=1` to show
-API links and raw JSON diagnostics.
+schedules, and cache freshness. The skyline follows the selected group’s current
+scheduled state. Powered intervals show green lighting and glowing time markers.
+Possible outages show pulsing amber lighting. Six stars fade at staggered times
+across all three schedule states. The Big Dipper and Cassiopeia are decorative
+patterns. The Moon uses Astronomy Engine 2.1.19 to calculate its phase and
+position for Chernivtsi, then maps it into the illustrated skyline. The dashboard
+respects reduced-motion settings. Add `?debug=1` to show API links and raw JSON
+diagnostics.
 
-The dependency-free frontend lives in `public/` and is served by Workers Static
-Assets alongside the API. All dashboard requests use the same origin and read
+The frontend lives in `public/` and is served by Workers Static Assets alongside
+the API. The group selector uses the vendored Choices.js 11.2.4 assets and saves
+the last selection in browser local storage. All dashboard requests use the same origin and read
 the cached API; the refresh button never triggers an upstream request.
 The browser rereads the API every five minutes. Kyiv calendar days and DST
 transitions are handled explicitly; missing slots remain unknown.

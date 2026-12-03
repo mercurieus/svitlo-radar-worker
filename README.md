@@ -6,59 +6,19 @@ Public requests read D1 only. There is no public refresh endpoint.
 
 ## Web dashboard
 
-The visual reference is the original [02:33 dashboard mockup](design/dashboard-master-0233.png).
-
-Open [Svitlo Radar on Cloudflare Pages](https://svitlo-radar.pages.dev/) for the Ukrainian
-web dashboard. The legacy Worker homepage redirects there with HTTP 302 and preserves the query string.
-The Worker continues to serve its public API directly. The dashboard source and current website documentation
-are in the [frontend repository](https://github.com/mercurieus/svitlo-radar-web).
-
-The dashboard includes a Kyiv clock, a 24-hour dial, group selection, today/tomorrow
-schedules, and cache freshness. The skyline follows the selected group’s current
-scheduled state. Powered intervals show green lighting and glowing time markers.
-Intervals with possible power show pulsing amber lighting. Six stars fade at staggered times
-across all three schedule states. The Big Dipper and Cassiopeia are decorative
-patterns. The Moon uses Astronomy Engine 2.1.19 to calculate its phase and
-position for Chernivtsi, then maps it into the illustrated skyline. The dashboard
-respects reduced-motion settings. Add `?debug=1` to show API links, raw JSON diagnostics, and a state picker with sample schedules.
-
-The frontend lives in `public/` and is served by Workers Static Assets alongside
-the API. The group selector uses the vendored Choices.js 11.2.4 assets and saves
-the last selection in browser local storage. All dashboard requests use the same origin and read
-the cached API; the refresh button never triggers an upstream request.
-The browser rereads the API every five minutes. Kyiv calendar days and DST
-transitions are handled explicitly; missing slots remain unknown.
-
-Run `npm run dev` and open `http://localhost:8787/` to preview. If local D1 has no
-data, apply the local migration and invoke the local scheduled test described
-below. There is no frontend build step. `npm run deploy` publishes both the
-assets and Worker; `/api/*` always runs through the API handler.
+The [dashboard](https://svitlo-radar.pages.dev/) is hosted on Cloudflare Pages.
+The legacy Worker homepage redirects there with HTTP 302 and preserves the
+query string. The [frontend repository](https://github.com/mercurieus/svitlo-radar-web)
+contains the dashboard source, mockups, and website documentation.
 
 ## Project structure
 
 ```text
-src/index.js                 Cloudflare Worker entry point for the API and scheduled refresh
-public/
-  index.html                 Dashboard document and accessible page markup
-  app.js                     Browser entry point and dashboard coordination
-  features/
-    groups/                  Group picker and saved selection
-    schedule/                Schedule calculations, dial, and timeline
-    sky/                     Lunar calculations and sky rendering
-  services/                  Browser API requests
-  shared/                    DOM helpers shared by features
-  styles/                    Dashboard styles and responsive layout
-  assets/images/             Skyline artwork served to the browser
-  vendor/                    Versioned third-party browser libraries
-test/                        Worker, asset routing, and feature tests
-design/                      Mockups and design references
+src/index.js           Public API, homepage redirect, and scheduled refresh
+src/group-previews.js  Schedule summaries for the group picker
+migrations/           D1 schema
+test/                 Worker API and routing tests
 ```
-
-Keep schedule and lunar calculations independent of the DOM and network. Put
-rendering next to its feature and keep page coordination in `public/app.js`.
-When moving a published asset, keep its former URL working through
-`public/_redirects`. The browser loads native ES modules, so the dashboard
-needs no bundler.
 
 ## API
 

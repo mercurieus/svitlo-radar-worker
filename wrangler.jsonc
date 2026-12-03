@@ -11,11 +11,6 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
-	"assets": {
-		"directory": "./public",
-		"binding": "ASSETS",
-		"run_worker_first": ["/", "/api/*"]
-	},
 	"d1_databases": [
 		{
 			"binding": "DB",
@@ -44,14 +39,4 @@
 	 * https://developers.cloudflare.com/workers/configuration/secrets/
 	 */
 	// "vars": {  "MY_VARIABLE": "production_value" }
-	/**
-	 * Static Assets
-	 * https://developers.cloudflare.com/workers/static-assets/binding/
-	 */
-	// "assets": {  "directory": "./public/",  "binding": "ASSETS" }
-	/**
-	 * Service Bindings (communicate between multiple Workers)
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
-	 */
-	// "services": [  {   "binding": "MY_SERVICE",   "service": "my-service"  } ]
 }

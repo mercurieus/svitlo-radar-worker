@@ -46,20 +46,27 @@ export function currentSchedule(slots, now) {
   const index = slots.findIndex(slot => now >= slot.start && now < slot.end);
   const current = slots[index];
   const power = current?.state ?? 'unknown';
-  if (power === 'maybe') {
-    const next = slots.slice(index + 1).find(slot => slot.state === 'on');
-    return next ? { power, next } : { power };
-  }
-  if (power !== 'on' && power !== 'off') return { power };
+  const upcoming = slots.slice(index + 1);
+  if (power === 'maybe' || power === 'off') {
+    const next = upcoming.find(slot => slot.state === 'on');
+    if (!next) return { power };
+    if (power === 'maybe') return { power, next };
 
-  const isOutage = power === 'off';
-  const next = slots.slice(index + 1).find(slot =>
-    isOutage ? slot.state !== 'off' : slot.state === 'off' || slot.state === 'unknown',
-  );
-  if (!next || next.state !== (isOutage ? 'on' : 'off')) return { power };
+    const firstChange = upcoming.find(slot => slot.state !== 'off');
+    if (firstChange === next) return { power, next };
+    return {
+      power,
+      next,
+      uncertain: true,
+      possible: firstChange.state === 'maybe' ? firstChange : undefined,
+    };
+  }
+  if (power !== 'on') return { power };
+
+  const next = upcoming.find(slot => slot.state === 'off' || slot.state === 'unknown');
+  if (next?.state !== 'off') return { power };
 
   // Only give a duration when the end of the outage is covered.
-  if (isOutage) return { power, next };
   const nextIndex = slots.indexOf(next, index + 1);
   const end = slots.slice(nextIndex + 1).find(slot => slot.state !== 'off');
   const endsWithPower = end?.state === 'on';

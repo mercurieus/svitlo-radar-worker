@@ -8,6 +8,7 @@ describe('dashboard and API routing', () => {
     expect(response.headers.get('content-type')).toContain('text/html');
     const html=await response.text();
     expect(html).toContain('SvitloRadar');
+    expect(html).toContain('<a class="brand" href="/">');
     expect(html).toContain('src="/app.js"');
     expect(html).toContain('href="/styles/dashboard.css"');
     expect(html).toContain('rel="icon" href="/favicon.svg"');

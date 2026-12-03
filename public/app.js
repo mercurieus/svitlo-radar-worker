@@ -1,5 +1,5 @@
 import { buildDaySlots, currentSchedule, dayKey } from './features/schedule/schedule.js';
-import { createDialHand } from './features/schedule/dial-hand.js';
+import { createDialHand, createTimelineIndicator } from './features/schedule/dial-hand.js';
 import { createGroupPicker } from './features/groups/group-picker.js';
 import { hours, labels, renderDial, renderSchedule } from './features/schedule/schedule-view.js';
 import { connectMoon } from './features/sky/sky-view.js';
@@ -25,6 +25,7 @@ const picker = createGroupPicker(groupSelect, $('choices-library'), group => {
   loadSchedule();
 });
 const updateDialHand = createDialHand($('dialNeedle'));
+const updateTimelineIndicator = createTimelineIndicator();
 const moon = connectMoon($('lunar'), $('astronomy-library'));
 state.group = picker.initialGroup;
 const tabs = document.querySelectorAll('[data-day]');
@@ -65,6 +66,7 @@ function updateDebug(path) {
 function renderSelectedDay() {
   const today = state.day === 0;
   timelineMarker = renderSchedule(today ? todaySlots : tomorrowSlots, today ? todayKey : tomorrowKey, today);
+  $('legend-now').hidden = !timelineMarker;
 }
 
 function rebuildSchedule(now) {
@@ -92,7 +94,7 @@ function rebuildSchedule(now) {
 function updateCurrentState(now) {
   const hasFreshSchedule = state.status?.status === 'ok' && loadedGroup === state.group &&
     Number.isFinite(scheduleUpdatedAt) && now - scheduleUpdatedAt <= staleAfter;
-  const { power, next, end, minutes } = (previewPower || hasFreshSchedule)
+  const { power, next, end, minutes, uncertain, possible } = (previewPower || hasFreshSchedule)
     ? currentSchedule([...todaySlots, ...tomorrowSlots], now)
     : { power: 'unknown' };
   $('hero').dataset.power = power;
@@ -100,9 +102,20 @@ function updateCurrentState(now) {
   setText('heroTime', next ? clockFormat.format(next.start) : power === 'maybe' ? '' : '—');
 
   if (power === 'off') {
-    setText('heroLabel', next ? 'Очікуване відновлення' : 'Відключення за графіком');
-    setText('heroDetail', !next ? 'Час відновлення поки невідомий' :
-      dayKey(0, new Date(next.start)) === todayKey ? 'Сьогодні за графіком' : 'Завтра за графіком');
+    const tomorrow = next && dayKey(0, new Date(next.start)) !== todayKey;
+    setText('heroLabel', next
+      ? uncertain ? 'Заживлення за графіком' : 'Очікуване відновлення'
+      : 'Відключення за графіком');
+    if (possible) {
+      const possibleTomorrow = dayKey(0, new Date(possible.start)) !== todayKey;
+      const sameDay = possibleTomorrow === tomorrow;
+      const when = sameDay ? '' : possibleTomorrow ? 'завтра ' : 'сьогодні ';
+      const day = tomorrow ? 'Завтра' : 'Сьогодні';
+      setText('heroDetail', `${day} · можливе ${when}з ${possible.from}`);
+    } else {
+      setText('heroDetail', !next ? 'Час відновлення поки невідомий' :
+        tomorrow ? 'Завтра за графіком' : 'Сьогодні за графіком');
+    }
   } else if (power === 'on') {
     setText('heroLabel', next ? 'Наступне відключення' : 'За графіком є світло');
     const nextDay = next && dayKey(0, new Date(next.start)) !== todayKey ? 'Завтра · ' : '';
@@ -141,9 +154,8 @@ function updateNow(now = new Date(), force = false) {
 
   const start = todaySlots[0].start;
   const end = todaySlots.at(-1).end;
-  const progress = (now - start) / (end - start);
   updateDialHand(now, start, end);
-  if (timelineMarker) timelineMarker.style.left = `${progress * 100}%`;
+  updateTimelineIndicator(timelineMarker, now, start, end);
 }
 
 function setScheduleLoading(isLoading) {

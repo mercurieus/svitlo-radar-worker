@@ -12,6 +12,7 @@ $('debug-preview').hidden = !debug;
 const previewSelect = $('preview-power');
 let previewPower = '';
 let previewSlot;
+let groupFetchSlot;
 
 const zone = 'Europe/Kyiv';
 const clockFormat = new Intl.DateTimeFormat('uk-UA', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -155,6 +156,7 @@ function updateNow(now = new Date(), force = false) {
   const end = todaySlots.at(-1).end;
   updateDialHand(now, start, end);
   updateTimelineIndicator(timelineMarker, now, start, end);
+  if (groupFetchSlot !== undefined && slot !== groupFetchSlot) loadAll();
 }
 
 function setScheduleLoading(isLoading) {
@@ -204,14 +206,16 @@ async function loadSchedule(resetError = true) {
 async function loadAll() {
   if (loading) return;
   loading = true;
+  groupFetchSlot = Math.floor(Date.now() / 1_800_000);
   const versionAtStart = scheduleVersion;
   $('reload').disabled = true;
   showError();
   try {
-    const [status, groups] = await Promise.allSettled([requestJson('/api/status'), requestJson('/api/groups')]);
+    const [status, groups] = await Promise.allSettled([requestJson('/api/status'), requestJson('/api/groups?preview=1')]);
     state.status = status.status === 'fulfilled' ? status.value : null;
     if (groups.status === 'fulfilled') state.group = picker.render(Array.isArray(groups.value.groups) ? groups.value.groups : [], state.group);
     else if (groupSelect.options.length === 1 && !loadedGroup) state.group = picker.render([], state.group);
+    else picker.clearPreviews();
     if (debug) {
       state.raw.status = status.status === 'fulfilled' ? status.value : status.reason.message;
       state.raw.groups = groups.status === 'fulfilled' ? groups.value : groups.reason.message;

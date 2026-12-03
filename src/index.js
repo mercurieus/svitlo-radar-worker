@@ -1,3 +1,5 @@
+import { groupPreviews } from "./group-previews.js";
+
 const INTERVAL_MS = 15 * 60 * 1000;
 const STALE_MS = 20 * 60 * 1000;
 
@@ -130,7 +132,12 @@ export default {
     const health = metadata(snapshot, row?.updated_at);
     if (!snapshot) return json({ ...health, message: "No data available" }, 503);
     if (url.pathname === "/api/status") return json(health);
-    if (url.pathname === "/api/groups") return json({ groups: snapshot.groups, updatedAt: row.updated_at });
+    if (url.pathname === "/api/groups") {
+      const groups = url.searchParams.get("preview") === "1" && health.status === "ok"
+        ? groupPreviews(snapshot, Date.now())
+        : snapshot.groups;
+      return json({ groups, updatedAt: row.updated_at });
+    }
     const group = snapshot.groups.find(g => g.groupNumber === Number(rawGroup));
     if (!group) return json({ error: "Group not found" }, 404);
     return json({ group: group.groupNumber, updatedAt: row.updated_at,

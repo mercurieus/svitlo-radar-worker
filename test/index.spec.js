@@ -30,6 +30,22 @@ describe("cached API", () => {
     expect(await (await request("/api/groups")).json()).toMatchObject({ groups });
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
+  it("returns group previews from one cached snapshot and omits them for stale data", async () => {
+    const now = Date.parse("2026-11-13T00:12:00Z");
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    const entries = [...schedule, {
+      groupId: groups[0].id, dateTime: "2026-11-13T00:30:00.000Z", availability: 2, isEmergency: false,
+    }];
+    await env.DB.prepare("INSERT INTO snapshots VALUES ('current', ?, ?)")
+      .bind(JSON.stringify({ groups, schedule: entries }), new Date(now).toISOString()).run();
+    const regular = await (await request("/api/groups")).json();
+    expect(regular.groups).toEqual(groups);
+    const rich = await (await request("/api/groups?preview=1")).json();
+    expect(rich.groups[0].preview).toEqual({ current: "off", next: { state: "maybe", at: "2026-11-13T00:30:00.000Z" } });
+    expect(rich.groups[1].preview).toEqual({ current: "off", next: null });
+    await env.DB.prepare("UPDATE snapshots SET updated_at = ?").bind(new Date(now - 21 * 60_000).toISOString()).run();
+    expect((await (await request("/api/groups?preview=1")).json()).groups).toEqual(groups);
+  });
   it("reports fresh data", async () => {
     await seed();
     expect(await (await request("/api/status")).json()).toMatchObject({ status: "ok", groups: 12 });

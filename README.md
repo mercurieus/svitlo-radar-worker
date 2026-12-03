@@ -62,6 +62,8 @@ needs no bundler.
   ago), or `waiting` (no usable snapshot, HTTP 503). Read/schema failures are
   logged and return 503. Stale snapshots remain available with HTTP 200.
 - `GET /api/groups`: `{ groups, updatedAt }`, preserving the upstream group IDs.
+  The dashboard requests `?preview=1` to include the current state and next
+  known transition for each group when the snapshot is fresh.
 - `GET /api/schedule?group=1`: `{ group, updatedAt, schedule }`; accepts 1–12.
   Invalid or repeated parameters return 400.
 

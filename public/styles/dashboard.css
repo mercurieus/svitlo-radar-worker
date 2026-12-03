@@ -28,7 +28,7 @@ p, h1, h2, h3, ul { margin: 0; }
 .brand h1 { font: bold clamp(1.5rem, 3vw, 2.1rem)/1 var(--serif); }
 .brand span { border-left: 1px solid var(--line); padding-left: 12px; color: var(--muted); }
 .clock, #group, .group-control .choices__inner { background: var(--surface); color: var(--cream); border: 1px solid #626d68; border-radius: 999px; padding: 8px 13px; min-height: 42px; white-space: nowrap; }
-.clock { display: inline-flex; align-items: center; gap: .35em; font: 600 1rem/1.4 var(--serif); font-variant-numeric: tabular-nums; }
+.clock { display: inline-flex; align-items: center; font: 600 1rem/1.4 var(--serif); font-variant-numeric: tabular-nums; }
 .clock time { display: inline-block; min-width: 5ch; }
 #group {
   appearance: none;
@@ -318,6 +318,7 @@ p, h1, h2, h3, ul { margin: 0; }
 .api-list { display: flex; gap: 10px 18px; flex-wrap: wrap; margin: 12px 0; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow: auto; }
 footer { display: flex; gap: 12px 24px; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 22px 0; font-size: .875rem; }
+.footer-info { display: grid; gap: 4px; }
 .freshness { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 #reload { background: var(--surface); color: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; min-height: 40px; }
 #reload:disabled { opacity: .6; cursor: wait; }

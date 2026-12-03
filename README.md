@@ -12,7 +12,7 @@ Open [SvitloRadar](https://svitlo-radar.hexace.workers.dev/) for the Ukrainian
 web dashboard. It includes a Kyiv clock, a 24-hour dial, group selection, today/tomorrow
 schedules, and cache freshness. The skyline follows the selected group’s current
 scheduled state. Powered intervals show green lighting and glowing time markers.
-Possible outages show pulsing amber lighting. Six stars fade at staggered times
+Intervals with possible power show pulsing amber lighting. Six stars fade at staggered times
 across all three schedule states. The Big Dipper and Cassiopeia are decorative
 patterns. The Moon uses Astronomy Engine 2.1.19 to calculate its phase and
 position for Chernivtsi, then maps it into the illustrated skyline. The dashboard
@@ -69,7 +69,7 @@ needs no bundler.
 content was unchanged. `next_expected_refresh` is the next configured UTC Cron
 boundary, not a guarantee of completion or proof that the trigger is deployed.
 Timestamps remain UTC; clients should display them using `Europe/Kyiv`.
-Availability mapping is provisional: 0 available, 1 unavailable, 2 possible outage.
+Availability mapping is provisional: 0 available, 1 unavailable, 2 possible power.
 
 Refresh uses two upstream requests, with a 15-second timeout each, and validates
 group mapping, schedule fields, duplicate slots and coverage of all 12 groups.

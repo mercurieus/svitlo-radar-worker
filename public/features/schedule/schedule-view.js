@@ -2,7 +2,7 @@ import { byId as $, element, setText, svgElement } from '../../shared/dom.js';
 
 const zone = 'Europe/Kyiv';
 const dateFormat = new Intl.DateTimeFormat('uk-UA', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' });
-export const labels = { on: 'Є світло', off: 'Відключення', maybe: 'Можливе відключення', unknown: 'Немає даних' };
+export const labels = { on: 'Є світло', off: 'Відключення', maybe: 'Можливе заживлення', unknown: 'Немає даних' };
 
 export function hours(minutes) {
   return (minutes / 60).toLocaleString('uk-UA', { maximumFractionDigits: 1 }) + ' год';
@@ -99,7 +99,7 @@ export function renderSchedule(slots, key, showCurrentTime) {
     `Зі світлом ${hours(counts.on * 30)}`,
     `Відключення ${hours(counts.off * 30)}`,
   ];
-  if (counts.maybe) totals.push(`Можливі ${hours(counts.maybe * 30)}`);
+  if (counts.maybe) totals.push(`Можливе заживлення ${hours(counts.maybe * 30)}`);
   if (counts.unknown) totals.push(`Немає даних ${hours(counts.unknown * 30)}`);
   setText('totals', totals.join(' · '));
   return marker;

@@ -63,7 +63,7 @@ describe('current schedule summary', () => {
     expect(currentSchedule(slots, new Date('2026-11-12T21:45:00Z'))).toEqual({ power: 'off' });
   });
 
-  it('finds the next known powered slot during a possible outage', () => {
+  it('finds the next known powered slot during a possible power', () => {
     const now = new Date('2026-11-12T21:15:00Z');
     expect(currentSchedule(slotsFor([2, 9, 1, 0]), now)).toMatchObject({ power: 'maybe', next: { from: '00:30' } });
     expect(currentSchedule(slotsFor([2, 2, 1, 9]), now)).toEqual({ power: 'maybe' });

@@ -1,170 +1,323 @@
-import { dayKey, buildDaySlots } from './schedule.js';
-(() => {
-  'use strict';
-  const ZONE = 'Europe/Kyiv';
-  const $ = id => document.getElementById(id);
-  const state = { day: 0, group: '1', status: null, groups: [], entries: [], raw: {}, loading: false };
+import { buildDaySlots, currentSchedule, dayKey } from './schedule.js';
 
-  const apiUrl = path => new URL(path, location.origin).href;
-  const displayDate = day => new Intl.DateTimeFormat('uk-UA',{timeZone:ZONE,day:'numeric',month:'long',weekday:'long'}).format(new Date(`${day}T12:00:00Z`));
-  const timeLocal = v => new Intl.DateTimeFormat('uk-UA',{timeZone:ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(v));
-  const dateTimeLocal = v => new Intl.DateTimeFormat('uk-UA',{timeZone:ZONE,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(v));
-  const pluralHours = minutes => (minutes / 60).toLocaleString('uk-UA',{maximumFractionDigits:1}) + ' год';
-  const extractGroups = payload => Array.isArray(payload?.groups) ? payload.groups : [];
-  const extractEntries = payload => Array.isArray(payload?.schedule) ? payload.schedule : [];
-  const groupNumber = g => String(g.groupNumber);
-  const groupLabel = g => `Черга ${g.groupNumber}`;
-  const labelFor = s => ({on:'Світло є',off:'Відключення',maybe:'Можливе відключення',unknown:'Немає даних'})[s];
-  let scheduleRequest = 0;
+const $ = id => document.getElementById(id);
+const debug = new URLSearchParams(location.search).get('debug') === '1';
+$('diagnostics').hidden = !debug;
 
-  async function requestJson(path) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    try {
-      const response = await fetch(apiUrl(path),{headers:{'Accept':'application/json'},cache:'no-store',signal:controller.signal});
-      const body = await response.text();
-      let data;
-      try { data = JSON.parse(body); } catch { throw new Error(`${path}: відповідь не JSON (HTTP ${response.status})`); }
-      if (!response.ok && !(path === '/api/status' && response.status === 503 && data.status === 'waiting')) throw new Error(`${path}: HTTP ${response.status} — ${JSON.stringify(data).slice(0,250)}`);
-      return data;
-    } finally { clearTimeout(timer); }
+const zone = 'Europe/Kyiv';
+const clockFormat = new Intl.DateTimeFormat('uk-UA', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const dateFormat = new Intl.DateTimeFormat('uk-UA', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' });
+const svgNamespace = 'http://www.w3.org/2000/svg';
+const staleAfter = 20 * 60 * 1000;
+const labels = { on: 'Є світло', off: 'Відключення', maybe: 'Можливе відключення', unknown: 'Немає даних' };
+const currentLabels = { on: 'За графіком є світло', off: 'Відключення за графіком', maybe: labels.maybe, unknown: labels.unknown };
+const state = { group: '1', day: 0, status: null, entries: [], raw: debug ? {} : null };
+const tabs = document.querySelectorAll('[data-day]');
+let loading = false;
+let scheduleVersion = 0;
+let loadedGroup;
+let scheduleUpdatedAt;
+let todayKey;
+let todaySlots = [];
+let tomorrowSlots = [];
+let timelineMarker;
+let lastMinute;
+
+function setText(id, value) {
+  const element = $(id);
+  if (element.textContent !== value) element.textContent = value;
+}
+
+function hours(minutes) {
+  return (minutes / 60).toLocaleString('uk-UA', { maximumFractionDigits: 1 }) + ' год';
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function svgElement(tag, attributes) {
+  const node = document.createElementNS(svgNamespace, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
+}
+
+async function requestJson(path) {
+  const response = await fetch(path, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(12_000),
+  });
+  const data = await response.json();
+  if (!response.ok && !(path === '/api/status' && data.status === 'waiting')) {
+    throw new Error(`${path}: HTTP ${response.status}`);
   }
-  function showError(message) { $('error').style.display = 'block'; $('error').textContent = message; }
-  function clearError() { $('error').style.display = 'none'; $('error').textContent = ''; }
-  function updateLinks() {
-    $('statusLink').href=apiUrl('/api/status');
-    $('groupsLink').href=apiUrl('/api/groups');
-    $('scheduleLink').href=apiUrl(`/api/schedule?group=${encodeURIComponent(state.group)}`);
-  }
-  function renderStatus() {
-    const data=state.status||{};
-    const v=String(data.status??data.state??'unknown').toLowerCase();
-    $('statusValue').textContent={ok:'Працює',stale:'Застарілий',waiting:'Очікування',unavailable:'Недоступний',unknown:'Невідомо'}[v]||v;
-    $('statusMinor').textContent=v==='stale'?'Кеш не оновлювався вчасно':v==='ok'?'Кеш доступний':(data.message||'Перевірка джерела');
-    $('liveLabel').textContent=v==='ok'?'API online':v==='stale'?'Дані застаріли':v==='waiting'?'Немає даних':v==='unavailable'?'API недоступний':v;
-    $('liveDot').className='dot '+(v==='ok'?'ok':v==='stale'?'stale':'error');
-    const updated=data.updated_at??data.updatedAt??data.last_updated??data.fetchedAt;
-    $('updatedValue').textContent=updated && Number.isFinite(Date.parse(updated))?timeLocal(updated):'—';
-    $('updatedMinor').textContent=updated && Number.isFinite(Date.parse(updated))?dateTimeLocal(updated)+' · Київ':'Europe/Kyiv';
-    $('groupsValue').textContent=(data.groups ?? state.groups.length) || '—';
-    $('entriesValue').textContent=(data.entries ?? state.entries.length) || '—';
-    $('sourceMinor').textContent='Кешовані дані · оновлення кожні 15 хв';
-  }
-  function renderGroups() {
-    const s=$('group'); s.replaceChildren();
-    if (!state.groups.length) {
-      for(let i=1;i<=12;i++){const option=new Option(`Черга ${i}`,String(i));s.add(option);}
-    } else {
-      state.groups.forEach((g,i)=>{const option = new Option(groupLabel(g,i),groupNumber(g,i));s.add(option);});
-    }
-    if ([...s.options].some(o=>o.value===state.group)) s.value=state.group;
-    else { state.group=s.value; }
-    updateLinks();
-  }
-  function renderSchedule() {
-    const target=dayKey(state.day);
-    $('scheduleHeading').textContent=displayDate(target);
-    $('scheduleLabel').textContent=`Черга ${state.group} · ${target}`;
-    const intervals=buildDaySlots(target,state.entries);
-    const slots=intervals.map(slot=>slot.state);
-    const knownCount=slots.filter(slot=>slot!=='unknown').length;
-    const count = key => slots.filter(s=>s===key).length;
-    const total = s=>knownCount ? pluralHours(count(s)*30) : '—';
-    $('offTotal').textContent='Без світла: '+total('off');
-    $('onTotal').textContent='Зі світлом: '+total('on');
-    $('maybeTotal').textContent='Можливо: '+total('maybe');
-    $('chartHint').textContent='Час: Europe/Kyiv. Кожна клітинка — 30 хвилин.'+(slots.length!==48?' Перехід літнього/зимового часу: день має '+slots.length/2+' год.':'');
-    $('intervalCount').textContent=`${knownCount} із ${slots.length} слотів`;
-    const area=$('chartArea');area.replaceChildren();
-    if (!state.entries.length) {
-      const empty=document.createElement('div');empty.className='empty';empty.textContent='Графік відсутній або формат відповіді ще не підтримується. Перевір JSON нижче.';area.append(empty);
-      $('events').replaceChildren();return;
-    }
-    if (!knownCount) {
-      const empty=document.createElement('div');empty.className='empty';empty.textContent=`На ${target} немає даних для відображення. Спробуй інший день.`;area.append(empty);
-    }
-    const wrap=document.createElement('div');wrap.className='timeline-wrap';
-    const tl=document.createElement('div');tl.className='timeline';tl.setAttribute('role','img');tl.setAttribute('aria-label','Графік відключень по 30 хвилин');
-    const now = Date.now();
-    tl.style.gridTemplateColumns=`repeat(${slots.length},minmax(11px,1fr))`;
-    slots.forEach((slot,i)=>{
-      const item=document.createElement('div');item.className='slot';item.dataset.state=slot;
-      item.title=`${intervals[i].from}–${intervals[i].to} · ${labelFor(slot)}`;
-      if(now>=intervals[i].start && now<intervals[i].end)item.classList.add('now');
-      tl.append(item);
+  return data;
+}
+
+function showError(message = '') {
+  const error = $('error');
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+function renderGroups(groups) {
+  const choices = groups.length ? groups.map(group => group.groupNumber) : Array.from({ length: 12 }, (_, i) => i + 1);
+  const select = $('group');
+  select.replaceChildren(...choices.map(group => new Option(`Черга ${group}`, String(group))));
+  if (choices.some(group => String(group) === state.group)) select.value = state.group;
+  state.group = select.value;
+}
+
+function renderFreshness(now) {
+  const updated = Date.parse(state.status?.updated_at);
+  if (state.status?.status === 'waiting') return setText('freshness', 'Очікуємо дані');
+  if (!Number.isFinite(updated)) return setText('freshness', loading ? 'Перевіряємо оновлення…' : 'Час оновлення невідомий');
+
+  const time = clockFormat.format(updated);
+  const date = dayKey(0, new Date(updated)) === dayKey(0, now) ? '' : dateFormat.format(updated) + ', ';
+  const stale = state.status.status === 'stale' || now - updated > staleAfter;
+  setText('freshness', (stale ? 'Дані застаріли · ' : 'Оновлено о ') + date + time);
+}
+
+function updateDebug(path) {
+  if (!debug) return;
+  if (path) $('scheduleLink').href = path;
+  setText('rawJson', JSON.stringify(state.raw, null, 2).slice(0, 90_000));
+}
+
+function point(fraction, radius) {
+  const radians = fraction * Math.PI * 2;
+  return [130 + Math.sin(radians) * radius, 130 - Math.cos(radians) * radius];
+}
+
+function renderDial() {
+  const count = todaySlots.length;
+  const sectorRadius = 85;
+  $('dialSegments').replaceChildren(...todaySlots.map((slot, index) => {
+    const start = point((index + .04) / count, sectorRadius);
+    const end = point((index + .96) / count, sectorRadius);
+    return svgElement('path', {
+      d: `M${start.join(' ')} A${sectorRadius} ${sectorRadius} 0 0 1 ${end.join(' ')}`,
+      class: `dial-slot ${slot.state}`,
     });
-    wrap.append(tl);
-    const ruler=document.createElement('div');ruler.className='times';
-    [...intervals.filter((_,i)=>i%6===0).map(slot=>slot.from),'24:00'].forEach(t=>{const span=document.createElement('span');span.textContent=t;ruler.append(span);});
-    wrap.append(ruler);area.append(wrap);
-    const groups=[];
-    for(let i=0;i<slots.length;i++){
-      if (!groups.length || groups[groups.length-1].state!==slots[i]) groups.push({state:slots[i],from:i,to:i+1});
-      else groups[groups.length-1].to=i+1;
-    }
-    const events=$('events');events.replaceChildren();
-    groups.filter(g=>g.state!=='unknown').forEach(g=>{
-      const e=document.createElement('div');e.className='event';
-      const left=document.createElement('div');
-      const title=document.createElement('div');title.className='event-title';title.textContent=`${intervals[g.from].from}–${intervals[g.to-1].to}`;
-      const duration=document.createElement('div');duration.className='event-times';duration.textContent=pluralHours((g.to-g.from)*30);
-      left.append(title,duration);
-      const tag=document.createElement('div');tag.className='state-tag '+g.state;tag.textContent=labelFor(g.state);
-      e.append(left,tag);events.append(e);
-    });
-    if(!events.childElementCount){const empty=document.createElement('div');empty.className='empty';empty.textContent='Підтверджених інтервалів немає';events.append(empty);}
-  }
-  function renderRaw() { $('rawJson').textContent=JSON.stringify(state.raw,null,2).slice(0,90000); }
-  async function loadAll() {
-    if(state.loading)return;
-    state.loading=true;$('reload').disabled=true;clearError();
-    let messages=[];
-    try {
-      const result=await Promise.allSettled([requestJson('/api/status'),requestJson('/api/groups')]);
-      if(result[0].status==='fulfilled') {state.status=result[0].value;state.raw.status=state.status;} else {state.status={status:'unavailable',message:'Не вдалося перевірити стан API'};messages.push('Status: '+result[0].reason.message);}
-      if(result[1].status==='fulfilled') {state.groups=extractGroups(result[1].value);state.raw.groups=result[1].value;} else {state.groups=[];messages.push('Groups: '+result[1].reason.message);}
-      renderGroups();renderStatus();
-      await loadSchedule(false);
-    } catch(error) { messages.push(error.message); }
-    finally {state.loading=false;$('reload').disabled=false;}
-    if(messages.length)showError(messages.join('\n'));
-  }
-  async function loadSchedule(resetError=true) {
-    if(resetError)clearError();
-    updateLinks();
-    const requestId=++scheduleRequest;
-    const requestedGroup=state.group;
-    state.entries=[];renderSchedule();
-    $('chartArea').textContent='Завантаження графіка…';
-    try {
-      let result=await requestJson(`/api/schedule?group=${encodeURIComponent(state.group)}`);
-      if(requestId!==scheduleRequest || requestedGroup!==state.group)return;
-      let entries=extractEntries(result);
-      // Some backends return all groups in one payload; filter using known IDs if possible.
-      const g=state.groups.find((value,i)=>groupNumber(value,i)===state.group);
-      const internalId=g&&typeof g==='object'?g.id:undefined;
-      if (entries.some(v=>v.groupId!==undefined) && internalId!==undefined) {
-        entries=entries.filter(v=>String(v.groupId)===String(internalId));
-      }
-      state.entries=entries;
-      state.raw.schedule=result;
-      delete state.raw.scheduleError;
-      renderStatus();renderSchedule();renderRaw();
-    } catch(error) {
-      if(requestId!==scheduleRequest || requestedGroup!==state.group)return;
-      state.entries=[];renderSchedule();
-      state.raw.scheduleError=error.message;renderRaw();
-      showError('Schedule: '+error.message + '\nЯкщо API відповідає іншими полями, відкрий JSON нижче та звір структуру.');
-    }
-  }
-  $('reload').addEventListener('click',loadAll);
-  $('group').addEventListener('change',()=>{state.group=$('group').value;loadSchedule();});
-  document.querySelectorAll('[data-day]').forEach(button=>button.addEventListener('click',()=>{
-    state.day=Number(button.dataset.day);
-    document.querySelectorAll('[data-day]').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));});
-    renderSchedule();
   }));
+  $('dialHours').replaceChildren(...todaySlots.flatMap((slot, index) => {
+    const hour = slot.from.slice(0, 2);
+    if (!['00', '06', '12', '18'].includes(hour) || !slot.from.startsWith(hour + ':00')) return [];
+    const hourPosition = index / count;
+    const [x, y] = point(hourPosition, 112);
+    const [x1, y1] = point(hourPosition, 90);
+    const [x2, y2] = point(hourPosition, 97);
+    const mark = svgElement('line', { x1, y1, x2, y2, class: 'hour-mark' });
+    const number = svgElement('text', { x, y });
+    number.textContent = hour;
+    return [mark, number];
+  }));
+}
 
-  setInterval(loadAll,5*60*1000);
-  updateLinks();loadAll();
-})();
+function renderSchedule() {
+  const slots = state.day === 0 ? todaySlots : tomorrowSlots;
+  const key = state.day === 0 ? todayKey : dayKey(1, new Date(todaySlots[0].start));
+  setText('scheduleDate', dateFormat.format(new Date(`${key}T12:00:00Z`)));
+  const chart = $('chartArea');
+  const eventList = $('events');
+  eventList.replaceChildren();
+  timelineMarker = undefined;
+  if (slots.every(slot => slot.state === 'unknown')) {
+    chart.replaceChildren(element('p', 'empty', 'На цю добу поки немає графіка.'));
+    setText('totals', '');
+    return;
+  }
+
+  const bar = element('div', 'timeline');
+  bar.style.gridTemplateColumns = `repeat(${slots.length}, minmax(0, 1fr))`;
+  bar.setAttribute('aria-hidden', 'true');
+  const ruler = element('div', 'times');
+  const spans = [];
+  for (const [index, slot] of slots.entries()) {
+    const block = element('div', `slot ${slot.state}`);
+    block.title = `${slot.from}–${slot.to} · ${labels[slot.state]}`;
+    bar.append(block);
+
+    if (/^(00|06|12|18):00/.test(slot.from)) {
+      const tick = element('span', '', slot.from.slice(0, 5));
+      tick.style.left = `${index / slots.length * 100}%`;
+      ruler.append(tick);
+    }
+
+    const previous = spans.at(-1);
+    if (previous?.state === slot.state) {
+      previous.to = slot.to;
+      previous.end = slot.end;
+    } else {
+      spans.push({ ...slot });
+    }
+  }
+  const endTick = element('span', '', '24:00');
+  endTick.style.left = '100%';
+  ruler.append(endTick);
+  bar.append(ruler);
+  if (state.day === 0) {
+    timelineMarker = element('span', 'timeline-now');
+    bar.append(timelineMarker);
+  }
+  chart.replaceChildren(bar);
+
+  for (const span of spans) {
+    const row = element('li', `event ${span.state}`);
+    row.append(
+      element('span', 'interval-time', `${span.from} – ${span.to}`),
+      element('span', 'state', labels[span.state]),
+      element('span', 'duration', hours((span.end - span.start) / 60_000)),
+    );
+    eventList.append(row);
+  }
+  const counts = { on: 0, off: 0, maybe: 0, unknown: 0 };
+  for (const slot of slots) counts[slot.state]++;
+  const totals = [
+    `Зі світлом ${hours(counts.on * 30)}`,
+    `Відключення ${hours(counts.off * 30)}`,
+  ];
+  if (counts.maybe) totals.push(`Можливі ${hours(counts.maybe * 30)}`);
+  if (counts.unknown) totals.push(`Немає даних ${hours(counts.unknown * 30)}`);
+  setText('totals', totals.join(' · '));
+}
+
+function rebuildSchedule(now) {
+  todayKey = dayKey(0, now);
+  todaySlots = buildDaySlots(todayKey, state.entries);
+  tomorrowSlots = buildDaySlots(dayKey(1, now), state.entries);
+  renderDial();
+  renderSchedule();
+}
+
+function updateCurrentState(now) {
+  const hasFreshSchedule = state.status?.status === 'ok' && loadedGroup === state.group &&
+    Number.isFinite(scheduleUpdatedAt) && now - scheduleUpdatedAt <= staleAfter;
+  const { power, next, end, minutes } = hasFreshSchedule
+    ? currentSchedule([...todaySlots, ...tomorrowSlots], now)
+    : { power: 'unknown' };
+  $('hero').dataset.power = power;
+  setText('currentPower', currentLabels[power]);
+  setText('heroTime', next ? clockFormat.format(next.start) : '—');
+
+  if (power === 'off') {
+    setText('heroLabel', next ? 'Очікуване відновлення' : 'Відключення за графіком');
+    setText('heroDetail', !next ? 'Час відновлення поки невідомий' :
+      dayKey(0, new Date(next.start)) === todayKey ? 'Сьогодні за графіком' : 'Завтра за графіком');
+  } else if (power === 'on') {
+    setText('heroLabel', next ? 'Наступне відключення' : 'За графіком є світло');
+    const nextDay = next && dayKey(0, new Date(next.start)) !== todayKey ? 'Завтра · ' : '';
+    const endDay = end && next && dayKey(0, new Date(end.start)) !== dayKey(0, new Date(next.start)) ? ' наступного дня' : '';
+    setText('heroDetail', next
+      ? nextDay + (end ? `До ${end.from}${endDay} · ${hours(minutes)}` : 'Час завершення поки невідомий')
+      : 'Найближче відключення не визначено');
+  } else {
+    setText('heroLabel', power === 'maybe' ? labels.maybe : 'Стан за графіком невідомий');
+    setText('heroDetail', power === 'maybe' ? 'У графіку позначено можливе відключення' : 'Перегляньте доступні інтервали нижче');
+  }
+}
+
+function updateNow(now = new Date(), force = false) {
+  const minute = Math.floor(now.getTime() / 60_000);
+  if (!force && minute === lastMinute) return;
+  lastMinute = minute;
+  if (todayKey !== dayKey(0, now)) rebuildSchedule(now);
+
+  const time = clockFormat.format(now);
+  $('currentTime').dateTime = time;
+  setText('currentTime', time);
+  renderFreshness(now);
+  updateCurrentState(now);
+
+  const start = todaySlots[0].start;
+  const duration = todaySlots.at(-1).end - start;
+  const progress = (now - start) / duration;
+  $('dialNeedle').setAttribute('transform', `rotate(${progress * 360} 130 130)`);
+  if (timelineMarker) timelineMarker.style.left = `${progress * 100}%`;
+}
+
+async function loadSchedule(resetError = true) {
+  if (resetError) showError();
+  const group = state.group;
+  const version = ++scheduleVersion;
+  const path = `/api/schedule?group=${encodeURIComponent(group)}`;
+  updateDebug(path);
+  if (loadedGroup !== group) {
+    state.entries = [];
+    rebuildSchedule(new Date());
+    updateNow(new Date(), true);
+    $('chartArea').replaceChildren(element('p', 'empty', 'Завантажуємо графік…'));
+  }
+
+  try {
+    const data = await requestJson(path);
+    if (version !== scheduleVersion || group !== state.group) return;
+    state.entries = Array.isArray(data.schedule) ? data.schedule : [];
+    loadedGroup = group;
+    scheduleUpdatedAt = Date.parse(data.updatedAt);
+    if (debug) {
+      state.raw.schedule = data;
+      delete state.raw.scheduleError;
+    }
+  } catch (error) {
+    if (version !== scheduleVersion || group !== state.group) return;
+    state.entries = [];
+    loadedGroup = undefined;
+    scheduleUpdatedAt = undefined;
+    if (debug) state.raw.scheduleError = error.message;
+    showError(debug ? error.message : 'Не вдалося завантажити графік. Спробуйте оновити дані.');
+  }
+  rebuildSchedule(new Date());
+  updateNow(new Date(), true);
+  updateDebug();
+}
+
+async function loadAll() {
+  if (loading) return;
+  loading = true;
+  $('reload').disabled = true;
+  showError();
+  try {
+    const [status, groups] = await Promise.allSettled([requestJson('/api/status'), requestJson('/api/groups')]);
+    state.status = status.status === 'fulfilled' ? status.value : null;
+    if (groups.status === 'fulfilled') renderGroups(Array.isArray(groups.value.groups) ? groups.value.groups : []);
+    else if ($('group').options.length === 1 && !loadedGroup) renderGroups([]);
+    if (debug) {
+      state.raw.status = status.status === 'fulfilled' ? status.value : status.reason.message;
+      state.raw.groups = groups.status === 'fulfilled' ? groups.value : groups.reason.message;
+    }
+    updateNow(new Date(), true);
+    await loadSchedule(false);
+  } catch (error) {
+    showError(debug ? error.message : 'Не вдалося оновити дані. Спробуйте ще раз.');
+  } finally {
+    loading = false;
+    $('reload').disabled = false;
+    updateNow(new Date(), true);
+  }
+}
+
+$('reload').addEventListener('click', loadAll);
+$('group').addEventListener('change', () => {
+  state.group = $('group').value;
+  loadSchedule();
+});
+for (const tab of tabs) {
+  tab.addEventListener('click', () => {
+    state.day = Number(tab.dataset.day);
+    for (const button of tabs) button.setAttribute('aria-pressed', String(button === tab));
+    renderSchedule();
+    updateNow(new Date(), true);
+  });
+}
+
+loadAll();
+updateNow();
+setInterval(updateNow, 1000);
+setInterval(loadAll, 5 * 60_000);
+document.addEventListener('visibilitychange', () => updateNow());

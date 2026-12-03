@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildDaySlots, dayKey } from '../public/schedule.js';
+import { buildDaySlots, currentSchedule, dayKey } from '../public/schedule.js';
 
 describe('Kyiv schedule timeline', () => {
   it('uses the Kyiv calendar date around UTC midnight', () => {
@@ -37,5 +37,30 @@ describe('Kyiv schedule timeline', () => {
     const repeated = slots.filter(s=>s.from.startsWith('03:00'));
     expect(repeated.map(s=>s.state)).toEqual(['off','on']);
     expect(repeated[0].from).not.toBe(repeated[1].from);
+  });
+});
+
+describe('current schedule summary', () => {
+  const moments = ['21:00', '21:30', '22:00', '22:30'];
+  const slotsFor = states => {
+    const entries = moments.map((time, index) => ({
+      dateTime: `2026-11-12T${time}:00Z`, availability: states[index],
+    }));
+    return ['2026-11-12', '2026-11-13'].flatMap(day => buildDaySlots(day, entries));
+  };
+
+  it('follows a scheduled outage and restoration across Kyiv midnight', () => {
+    const slots = slotsFor([0, 1, 1, 0]);
+    const before = currentSchedule(slots, new Date('2026-11-12T21:15:00Z'));
+    expect(before).toMatchObject({ power: 'on', next: { from: '23:30' }, end: { from: '00:30' }, minutes: 60 });
+    const during = currentSchedule(slots, new Date('2026-11-12T22:05:00Z'));
+    expect(during).toMatchObject({ power: 'off', next: { from: '00:30' } });
+  });
+
+  it('does not promise an outage end or restoration across uncertain coverage', () => {
+    const slots = slotsFor([0, 1, 2, 0]);
+    expect(currentSchedule(slots, new Date('2026-11-12T21:15:00Z'))).toMatchObject({ power: 'on', end: undefined });
+    expect(currentSchedule(slots, new Date('2026-11-12T21:45:00Z'))).toEqual({ power: 'off' });
+    expect(currentSchedule(slots, new Date('2026-11-12T22:15:00Z'))).toEqual({ power: 'maybe' });
   });
 });

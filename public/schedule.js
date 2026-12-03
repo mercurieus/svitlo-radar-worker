@@ -40,3 +40,29 @@ export function buildDaySlots(day, entries = []) {
     state: ({ 0: 'on', 1: 'off', 2: 'maybe' })[values.get(start)] ?? 'unknown',
   }));
 }
+
+// Today and tomorrow are adjacent real instants, including on DST transitions.
+export function currentSchedule(slots, now) {
+  const index = slots.findIndex(slot => now >= slot.start && now < slot.end);
+  const current = slots[index];
+  const power = current?.state ?? 'unknown';
+  if (power !== 'on' && power !== 'off') return { power };
+
+  const isOutage = power === 'off';
+  const next = slots.slice(index + 1).find(slot =>
+    isOutage ? slot.state !== 'off' : slot.state === 'off' || slot.state === 'unknown',
+  );
+  if (!next || next.state !== (isOutage ? 'on' : 'off')) return { power };
+
+  // Only give a duration when the end of the outage is covered.
+  if (isOutage) return { power, next };
+  const nextIndex = slots.indexOf(next, index + 1);
+  const end = slots.slice(nextIndex + 1).find(slot => slot.state !== 'off');
+  const endsWithPower = end?.state === 'on';
+  return {
+    power,
+    next,
+    end: endsWithPower ? end : undefined,
+    minutes: endsWithPower ? (end.start - next.start) / 60000 : undefined,
+  };
+}

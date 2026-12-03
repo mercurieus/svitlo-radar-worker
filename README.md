@@ -6,9 +6,15 @@ Public requests read D1 only. There is no public refresh endpoint.
 
 ## Web dashboard
 
+The visual reference is the original [02:33 dashboard mockup](design/dashboard-master-0233.png).
+
 Open [SvitloRadar](https://svitlo-radar.hexace.workers.dev/) for the Ukrainian
-web dashboard. It includes group selection, today/tomorrow schedules, interval
-summaries, cache freshness, and a collapsible JSON view for diagnostics.
+web dashboard. It includes a Kyiv clock, a 24-hour dial, group selection, today/tomorrow
+schedules, and cache freshness. The skyline follows the selected group’s current scheduled state. Powered intervals
+show green lighting and glowing time markers. Possible outages show pulsing
+amber lighting, and scheduled outages show a darker skyline with twinkling stars.
+The dashboard respects reduced-motion settings. Add `?debug=1` to show
+API links and raw JSON diagnostics.
 
 The dependency-free frontend lives in `public/` and is served by Workers Static
 Assets alongside the API. All dashboard requests use the same origin and read

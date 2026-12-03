@@ -9,6 +9,15 @@ describe('dashboard and API routing', () => {
     const html=await response.text();
     expect(html).toContain('SvitloRadar');
     expect(html).toContain('src="/app.js"');
+    expect(html).toContain('rel="icon" href="/favicon.svg"');
+  });
+  it('serves the dashboard stylesheet, skyline, and favicon', async () => {
+    const assets = [['/dashboard.css', 'text/css'], ['/skyline.webp', 'image/webp'], ['/skyline-outage.webp', 'image/webp'], ['/favicon.svg', 'image/svg+xml']];
+    for (const [path, type] of assets) {
+      const response = await env.ASSETS.fetch('https://example.com' + path);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain(type);
+    }
   });
   it('serves the frontend modules', async () => {
     for (const path of ['/app.js','/schedule.js']) {

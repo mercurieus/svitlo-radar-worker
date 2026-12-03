@@ -8,8 +8,12 @@ Public requests read D1 only. There is no public refresh endpoint.
 
 The visual reference is the original [02:33 dashboard mockup](design/dashboard-master-0233.png).
 
-Open [SvitloRadar](https://svitlo-radar.hexace.workers.dev/) for the Ukrainian
-web dashboard. It includes a Kyiv clock, a 24-hour dial, group selection, today/tomorrow
+Open [Svitlo Radar on Cloudflare Pages](https://svitlo-radar.pages.dev/) for the Ukrainian
+web dashboard. The legacy Worker homepage redirects there with HTTP 302 and preserves the query string.
+The Worker continues to serve its public API directly. The dashboard source and current website documentation
+are in the [frontend repository](https://github.com/mercurieus/svitlo-radar-web).
+
+The dashboard includes a Kyiv clock, a 24-hour dial, group selection, today/tomorrow
 schedules, and cache freshness. The skyline follows the selected group’s current
 scheduled state. Powered intervals show green lighting and glowing time markers.
 Intervals with possible power show pulsing amber lighting. Six stars fade at staggered times

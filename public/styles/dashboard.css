@@ -312,3 +312,20 @@ footer { display: flex; gap: 12px 24px; justify-content: space-between; align-it
 
 .debug-preview { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 9px 0; color: var(--muted); }
 #preview-power { background: var(--surface); color: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+
+.outage-owl { display: none; }
+.hero:is([data-power="maybe"], [data-power="off"]) .outage-owl { display: inline; }
+.owl-eyes {
+  filter: drop-shadow(0 0 1.1px #ffc276);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero:is([data-power="maybe"], [data-power="off"]) .owl-eyes {
+    animation: owl-blink 11s ease-in-out infinite;
+  }
+}
+@keyframes owl-blink {
+  0%, 69%, 75%, 100% { transform: scaleY(1); }
+  72% { transform: scaleY(.12); }
+}

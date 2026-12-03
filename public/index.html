@@ -88,6 +88,11 @@
               <feFlood flood-color="#a65628" result="amber"/>
               <feComposite in="amber" in2="softLight" operator="in"/>
             </filter>
+            <radialGradient id="foliage-shadow">
+              <stop offset=".43" stop-color="#142523"/>
+              <stop offset=".72" stop-color="#142523" stop-opacity=".8"/>
+              <stop offset="1" stop-color="#142523" stop-opacity="0"/>
+            </radialGradient>
             <mask id="city-mask">
               <path fill="white" filter="url(#soft-edge)" d="M-12 -5H75L95 14H175L200 58H488L540 27H850L920 65H1020L1110 142H1175L1240 74H1520V174H-12Z"/>
             </mask>
@@ -96,8 +101,19 @@
             <image href="/assets/images/skyline-outage.webp" width="1504" height="157" preserveAspectRatio="none"/>
             <image class="amber-backlight" href="/assets/images/skyline.webp" width="1504" height="157" filter="url(#amber-backlight)"/>
             <image class="lit-city" href="/assets/images/skyline.webp" width="1504" height="157"/>
+            <ellipse class="lit-city" cx="463" cy="149" rx="10" ry="11" fill="url(#foliage-shadow)"/>
             <g class="windows" fill="#ffce82"><circle cx="137" cy="110" r="1.6"/><circle cx="311" cy="142" r="1.5"/></g>
             <g class="candles" fill="#eab876"><circle cx="327" cy="133" r="1.3"/></g>
+            <g class="outage-owl">
+              <ellipse cx="841" cy="151" rx="5" ry="6" fill="#0a1c20"/>
+              <g transform="translate(490 127)">
+                <path fill="#101819" d="M-5 4Q-7 0-6-6L-2-4Q0-5 2-4L6-6Q7 0 5 4Q0 9-5 4Z"/>
+                <g class="owl-eyes" fill="#f8c37b">
+                  <ellipse cx="-2.5" rx="1.35" ry="1.15"/>
+                  <ellipse cx="2.5" rx="1.35" ry="1.15"/>
+                </g>
+              </g>
+            </g>
           </g>
         </svg>
         <svg id="lunar" class="lunar" viewBox="0 0 60 60" aria-hidden="true" hidden>

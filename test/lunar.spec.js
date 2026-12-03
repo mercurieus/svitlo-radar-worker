@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createLunarCalculator, lunarDiscPath } from '../public/lunar.js';
+import { createLunarCalculator, lunarDiscPath } from '../public/features/sky/lunar.js';
 
 describe('lunar illustration', () => {
   function calculate(altitude, azimuth) {

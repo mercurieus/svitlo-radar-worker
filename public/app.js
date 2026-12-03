@@ -1,9 +1,10 @@
-import { buildDaySlots, currentSchedule, dayKey } from './schedule.js';
-import { createGroupPicker } from './group-picker.js';
-import { element, hours, labels, renderDial, renderSchedule, setText } from './schedule-view.js';
-import { connectMoon } from './sky-view.js';
+import { buildDaySlots, currentSchedule, dayKey } from './features/schedule/schedule.js';
+import { createGroupPicker } from './features/groups/group-picker.js';
+import { hours, labels, renderDial, renderSchedule } from './features/schedule/schedule-view.js';
+import { connectMoon } from './features/sky/sky-view.js';
 
-const $ = id => document.getElementById(id);
+import { requestJson } from './services/schedule-api.js';
+import { byId as $, element, setText } from './shared/dom.js';
 const debug = new URLSearchParams(location.search).get('debug') === '1';
 $('diagnostics').hidden = !debug;
 
@@ -31,19 +32,6 @@ let todaySlots = [];
 let tomorrowSlots = [];
 let timelineMarker;
 let lastMinute;
-
-async function requestJson(path) {
-  const response = await fetch(path, {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(12_000),
-  });
-  const data = await response.json();
-  if (!response.ok && !(path === '/api/status' && data.status === 'waiting')) {
-    throw new Error(`${path}: HTTP ${response.status}`);
-  }
-  return data;
-}
 
 function showError(message = '') {
   const error = $('error');

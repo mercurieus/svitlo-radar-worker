@@ -31,6 +31,32 @@ data, apply the local migration and invoke the local scheduled test described
 below. There is no frontend build step. `npm run deploy` publishes both the
 assets and Worker; `/api/*` always runs through the API handler.
 
+## Project structure
+
+```text
+src/index.js                 Cloudflare Worker entry point for the API and scheduled refresh
+public/
+  index.html                 Dashboard document and accessible page markup
+  app.js                     Browser entry point and dashboard coordination
+  features/
+    groups/                  Group picker and saved selection
+    schedule/                Schedule calculations, dial, and timeline
+    sky/                     Lunar calculations and sky rendering
+  services/                  Browser API requests
+  shared/                    DOM helpers shared by features
+  styles/                    Dashboard styles and responsive layout
+  assets/images/             Skyline artwork served to the browser
+  vendor/                    Versioned third-party browser libraries
+test/                        Worker, asset routing, and feature tests
+design/                      Mockups and design references
+```
+
+Keep schedule and lunar calculations independent of the DOM and network. Put
+rendering next to its feature and keep page coordination in `public/app.js`.
+When moving a published asset, keep its former URL working through
+`public/_redirects`. The browser loads native ES modules, so the dashboard
+needs no bundler.
+
 ## API
 
 - `GET /api/status`: `ok`, `stale` (last successful validation more than 20 minutes

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildDaySlots, currentSchedule, dayKey } from '../public/schedule.js';
+import { buildDaySlots, currentSchedule, dayKey } from '../public/features/schedule/schedule.js';
 
 describe('Kyiv schedule timeline', () => {
   it('uses the Kyiv calendar date around UTC midnight', () => {

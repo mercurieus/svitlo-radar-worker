@@ -1,29 +1,11 @@
-const $ = id => document.getElementById(id);
+import { byId as $, element, setText, svgElement } from '../../shared/dom.js';
+
 const zone = 'Europe/Kyiv';
 const dateFormat = new Intl.DateTimeFormat('uk-UA', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' });
-const svgNamespace = 'http://www.w3.org/2000/svg';
 export const labels = { on: 'Є світло', off: 'Відключення', maybe: 'Можливе відключення', unknown: 'Немає даних' };
-
-export function setText(id, value) {
-  const element = $(id);
-  if (element.textContent !== value) element.textContent = value;
-}
 
 export function hours(minutes) {
   return (minutes / 60).toLocaleString('uk-UA', { maximumFractionDigits: 1 }) + ' год';
-}
-
-export function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
-}
-
-function svgElement(tag, attributes) {
-  const node = document.createElementNS(svgNamespace, tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  return node;
 }
 
 function point(fraction, radius) {

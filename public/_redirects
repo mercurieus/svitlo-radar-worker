@@ -1,0 +1,9 @@
+# Asset URLs used by earlier versions of the dashboard.
+/dashboard.css /styles/dashboard.css 302
+/skyline.webp /assets/images/skyline.webp 302
+/skyline-outage.webp /assets/images/skyline-outage.webp 302
+/group-picker.js /features/groups/group-picker.js 302
+/schedule.js /features/schedule/schedule.js 302
+/schedule-view.js /features/schedule/schedule-view.js 302
+/lunar.js /features/sky/lunar.js 302
+/sky-view.js /features/sky/sky-view.js 302

@@ -437,3 +437,19 @@ footer { display: flex; gap: 12px 24px; justify-content: space-between; align-it
   color: var(--ink);
   font-weight: 650;
 }
+
+.address-field { position: relative; }
+.address-field input { padding-inline-end: 52px; }
+.address-lookup .address-field-clear {
+  position: absolute;
+  inset-inline-end: 1px;
+  bottom: 1px;
+  width: 44px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+.address-lookup .address-field-clear:hover { color: var(--cream); }

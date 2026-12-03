@@ -54,11 +54,20 @@
             <option value="12">Хотинська</option>
           </select>
         </label>
-        <label>Населений пункт <input name="city" list="address-cities" autocomplete="off" disabled></label>
+        <div class="address-field">
+          <label>Населений пункт <input name="city" list="address-cities" autocomplete="off" disabled></label>
+          <button type="button" class="address-field-clear" data-clear-field="city" aria-label="Очистити населений пункт" title="Очистити населений пункт" hidden>×</button>
+        </div>
         <datalist id="address-cities"></datalist>
-        <label>Вулиця <input name="street" autocomplete="off" disabled></label>
+        <div class="address-field">
+          <label>Вулиця <input name="street" autocomplete="off" disabled></label>
+          <button type="button" class="address-field-clear" data-clear-field="street" aria-label="Очистити вулицю" title="Очистити вулицю" hidden>×</button>
+        </div>
         <div id="address-streets" class="address-suggestions" role="group" aria-label="Знайдені вулиці" hidden></div>
-        <label>Номер будинку <input name="house" list="address-houses" autocomplete="off" disabled></label>
+        <div class="address-field">
+          <label>Номер будинку <input name="house" list="address-houses" autocomplete="off" disabled></label>
+          <button type="button" class="address-field-clear" data-clear-field="house" aria-label="Очистити номер будинку" title="Очистити номер будинку" hidden>×</button>
+        </div>
         <datalist id="address-houses"></datalist>
         <button type="button" id="address-clear">Очистити адресу</button>
       </form>

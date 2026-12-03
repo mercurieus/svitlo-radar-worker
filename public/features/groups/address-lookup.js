@@ -39,6 +39,10 @@ export function setupAddressLookup(link, dialog, onSelectGroup) {
   const result = dialog.querySelector('#address-result');
   const apply = dialog.querySelector('#address-apply');
   const clear = form.querySelector('#address-clear');
+  const cityField = city.closest('.address-field');
+  const fieldClears = Array.from(form.querySelectorAll('[data-clear-field]'), button => ({
+    button, input: form.elements.namedItem(button.dataset.clearField),
+  }));
   let matchedGroup;
   let directory;
   let cities = [];
@@ -81,6 +85,7 @@ export function setupAddressLookup(link, dialog, onSelectGroup) {
       houses.replaceChildren(...Array.from(numbers, number => new Option(number)));
     }
     house.disabled = !match || match.rows.length === 0;
+    for (const { button, input } of fieldClears) button.hidden = input.disabled || !input.value;
 
     if (!street.value.trim()) {
       if (cityGroups.length === 1) showGroup(cityGroups[0], 'для всього населеного пункту за наявними даними');
@@ -127,7 +132,7 @@ export function setupAddressLookup(link, dialog, onSelectGroup) {
     directory = undefined;
     cities = [];
     city.value = '';
-    city.closest('label').hidden = false;
+    cityField.hidden = false;
     citySuggestions.replaceChildren();
     city.disabled = true;
     updateStreets();
@@ -143,7 +148,7 @@ export function setupAddressLookup(link, dialog, onSelectGroup) {
       directory = data;
       citySuggestions.replaceChildren(...cities.map(name => new Option(name)));
       city.value = cities.length === 1 ? cities[0] : '';
-      city.closest('label').hidden = cities.length === 1;
+      cityField.hidden = cities.length === 1;
       city.disabled = cities.length === 1;
       updateStreets();
     } catch {
@@ -156,6 +161,15 @@ export function setupAddressLookup(link, dialog, onSelectGroup) {
   street.addEventListener('input', updateResult);
   house.addEventListener('input', updateResult);
   form.addEventListener('submit', event => event.preventDefault());
+
+  for (const { button, input } of fieldClears) {
+    button.addEventListener('click', () => {
+      input.value = '';
+      input.focus();
+      if (input === city) updateStreets();
+      else updateResult();
+    });
+  }
 
   clear.addEventListener('click', () => {
     const firstField = city.disabled ? street : city;

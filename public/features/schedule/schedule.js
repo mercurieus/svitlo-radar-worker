@@ -46,6 +46,10 @@ export function currentSchedule(slots, now) {
   const index = slots.findIndex(slot => now >= slot.start && now < slot.end);
   const current = slots[index];
   const power = current?.state ?? 'unknown';
+  if (power === 'maybe') {
+    const next = slots.slice(index + 1).find(slot => slot.state === 'on');
+    return next ? { power, next } : { power };
+  }
   if (power !== 'on' && power !== 'off') return { power };
 
   const isOutage = power === 'off';

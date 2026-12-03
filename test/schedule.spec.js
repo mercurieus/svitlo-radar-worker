@@ -61,6 +61,11 @@ describe('current schedule summary', () => {
     const slots = slotsFor([0, 1, 2, 0]);
     expect(currentSchedule(slots, new Date('2026-11-12T21:15:00Z'))).toMatchObject({ power: 'on', end: undefined });
     expect(currentSchedule(slots, new Date('2026-11-12T21:45:00Z'))).toEqual({ power: 'off' });
-    expect(currentSchedule(slots, new Date('2026-11-12T22:15:00Z'))).toEqual({ power: 'maybe' });
+  });
+
+  it('finds the next known powered slot during a possible outage', () => {
+    const now = new Date('2026-11-12T21:15:00Z');
+    expect(currentSchedule(slotsFor([2, 9, 1, 0]), now)).toMatchObject({ power: 'maybe', next: { from: '00:30' } });
+    expect(currentSchedule(slotsFor([2, 2, 1, 9]), now)).toEqual({ power: 'maybe' });
   });
 });

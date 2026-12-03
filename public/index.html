@@ -27,7 +27,22 @@
     </header>
 
     <main>
+      <div id="debug-preview" class="debug-preview" hidden>
+        <label for="preview-power">Налагодження · Стан</label>
+        <select id="preview-power" aria-describedby="preview-description">
+          <option value="">Реальний графік</option>
+          <option value="on">Є світло</option>
+          <option value="maybe">Можливе відключення</option>
+          <option value="off">Відключення</option>
+          <option value="unknown">Немає даних</option>
+        </select>
+        <span id="preview-description" role="status"></span>
+      </div>
       <section class="hero" id="hero" data-power="unknown" aria-label="Поточний стан за графіком">
+        <div id="hero-loader" class="hero-loader" role="status">
+          <span class="loader-ring" aria-hidden="true"></span>
+          Завантажуємо графік…
+        </div>
         <div class="aura" aria-hidden="true"></div>
         <svg class="sky" viewBox="0 0 1000 375" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <path class="fixed-stars" d="M98 68h.1m52 44h.1m224-49h.1m39 86h.1m39 80h.1m27-99h.1m79-20h.1m45-62h.1m22 164h.1m48 33h.1m38-171h.1m84 153h.1m89-125h.1m55 68h.1m23-105h.1m12 177h.1"/>
@@ -100,9 +115,14 @@
           </g>
         </svg>
         <div class="hero-copy">
-          <p id="heroLabel">Графік відключень</p>
+          <p id="heroLabel" class="hero-label">Графік відключень</p>
           <div class="hero-time" id="heroTime">—</div>
-          <p id="heroDetail">Завантажуємо графік</p>
+          <p id="heroDetail" class="hero-detail">Завантажуємо графік</p>
+        </div>
+        <div class="hero-copy hero-height-reference" aria-hidden="true">
+          <p class="hero-label">Можливе відключення</p>
+          <div class="hero-time">—</div>
+          <p class="hero-detail">У графіку позначено можливе відключення</p>
         </div>
         <div class="dial">
           <svg viewBox="-6 -6 272 272" aria-hidden="true">
@@ -129,7 +149,7 @@
             <button type="button" data-day="1" aria-pressed="false">Завтра</button>
           </div>
         </div>
-        <div id="chartArea"><p class="empty">Отримуємо графік…</p></div>
+        <div id="chartArea" aria-busy="true"><p class="empty">Отримуємо графік…</p></div>
         <ul class="legend" aria-label="Позначення графіка">
           <li><i class="on"></i>Є світло</li><li><i class="off"></i>Відключення</li>
           <li><i class="maybe"></i>Можливе відключення</li><li><i class="unknown"></i>Немає даних</li>

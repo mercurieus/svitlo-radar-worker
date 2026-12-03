@@ -87,6 +87,33 @@ p, h1, h2, h3, ul { margin: 0; }
   border-radius: 0;
   background: #021318;
 }
+.hero-loader {
+  position: absolute;
+  z-index: 2;
+  inset: auto auto 12px 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--cream);
+  white-space: nowrap;
+  font-size: .875rem;
+}
+.loader-ring {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--muted);
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loader-ring { animation: loader-turn .85s linear infinite; }
+}
+@keyframes loader-turn { to { transform: rotate(1turn); } }
 .aura, .sky, .skyline { position: absolute; pointer-events: none; z-index: -1; }
 .aura { inset: 0; opacity: 0; transition: opacity 1.2s ease; }
 .aura::before {
@@ -146,17 +173,19 @@ p, h1, h2, h3, ul { margin: 0; }
 @media (forced-colors: active) {
   .aura, .sky, .skyline, .lunar { display: none; }
 }
-.hero-copy { display: flex; flex-direction: column; align-items: flex-start; padding-top: 9px; padding-bottom: max(90px, 7vw); }
-#heroLabel { font: italic clamp(1.25rem, 2.5vw, 2.05rem)/1.15 var(--serif); }
+.hero-copy { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-start; padding-top: 9px; padding-bottom: max(90px, 7vw); }
+/* Reserve the height of the possible-outage copy in every schedule state. */
+.hero-height-reference { visibility: hidden; pointer-events: none; user-select: none; }
+.hero-label { font: italic clamp(1.25rem, 2.5vw, 2.05rem)/1.15 var(--serif); }
 .hero[data-power="off"] #heroLabel { font-size: clamp(1.25rem, 2.7vw, 2.2rem); letter-spacing: .012em; }
 .hero-time { order: -1; font: clamp(4.7rem, 10.5vw, 10rem)/.98 var(--serif); letter-spacing: -.021em; font-variant-numeric: tabular-nums; }
-#heroDetail { border-left: 3px solid var(--off); margin-top: 8px; padding-left: 12px; font-weight: 550; max-width: 38ch; }
-.dial { position: relative; width: min(100%, 325px); justify-self: center; }
+.hero-detail { border-left: 3px solid var(--off); margin-top: 8px; padding-left: 12px; font-weight: 550; max-width: 38ch; }
+.dial { grid-area: 1 / 2; position: relative; width: min(100%, 325px); justify-self: center; }
 .dial svg { display: block; width: 100%; }
 .dial-orbit, .dial-frame { fill: none; stroke: #82918c; stroke-width: .7; }
 .dial-orbit { stroke-dasharray: 1 3; }
 .dial-hours { fill: var(--cream); font: 600 20px "Times New Roman", serif; text-anchor: middle; dominant-baseline: central; }
-#dialNeedle { fill: #fff7df; stroke: #101819; stroke-width: 1.5; stroke-linejoin: round; }
+#dialNeedle { transform-box: view-box; transform-origin: center; fill: #fff7df; stroke: #101819; stroke-width: 1.5; stroke-linejoin: round; }
 .hour-mark { stroke: var(--cream); stroke-width: 2; stroke-linecap: round; }
 .dial-slot { fill: none; stroke: var(--unknown); stroke-width: 12; }
 .dial-slot.on { stroke: var(--on); }
@@ -244,11 +273,11 @@ footer { display: flex; gap: 12px 24px; justify-content: space-between; align-it
   .hero { grid-template-columns: minmax(0, 1fr) minmax(108px, .9fr); gap: 2px; min-height: 275px; padding: 23px 12px 80px; border-radius: 12px; }
   .hero-copy { padding-top: 0; }
   .hero-time { font-size: clamp(3rem, 11.5vw, 4.7rem); }
-  #heroLabel { font-size: 1.125rem; }
+  .hero-label { font-size: 1.125rem; }
   .hero[data-power="off"] #heroLabel { font-size: 1.2rem; }
   .lunar { width: 38px; }
   .dial-hours { font-size: 22px; }
-  #heroDetail { margin-top: 9px; font-size: .875rem; }
+  .hero-detail { margin-top: 9px; font-size: .875rem; }
   .dial { align-self: center; }
   .dial-status { font-size: clamp(.71rem, 2.45vw, 1rem); }
   .skyline { width: 150%; bottom: 0; }
@@ -261,7 +290,7 @@ footer { display: flex; gap: 12px 24px; justify-content: space-between; align-it
   .masthead { padding: 11px 3%; border-bottom: 1px solid var(--line); }
   .hero { border-top: 0; }
   .dial { align-self: center; }
-  #heroDetail { font: 600 clamp(1rem, 1.8vw, 1.65rem)/1.25 var(--serif); }
+  .hero-detail { font: 600 clamp(1rem, 1.8vw, 1.65rem)/1.25 var(--serif); }
 }
 
 .skyline { mask-image: linear-gradient(to bottom, transparent, #0004 18%, #000b 42%, black 68%); }
@@ -270,7 +299,7 @@ footer { display: flex; gap: 12px 24px; justify-content: space-between; align-it
 @media (min-width: 850px) {
   .header-controls { flex: 1; }
   .clock { margin-left: auto; font-size: 1.25rem; }
-  #heroDetail { margin-left: 7vw; }
+  .hero-detail { margin-left: 7vw; }
   .schedule { display: grid; grid-template-columns: minmax(210px, 26%) 1fr; gap: 14px 24px; align-items: center; }
   .schedule-header { display: contents; }
   .schedule-header > div:first-child { grid-column: 1; grid-row: 1; }
@@ -280,3 +309,6 @@ footer { display: flex; gap: 12px 24px; justify-content: space-between; align-it
   .interval-heading, .events, #error { grid-column: 1 / -1; }
   .interval-heading { margin: 12px 0 0; }
 }
+
+.debug-preview { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 9px 0; color: var(--muted); }
+#preview-power { background: var(--surface); color: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }

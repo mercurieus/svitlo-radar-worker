@@ -16,8 +16,7 @@ Possible outages show pulsing amber lighting. Six stars fade at staggered times
 across all three schedule states. The Big Dipper and Cassiopeia are decorative
 patterns. The Moon uses Astronomy Engine 2.1.19 to calculate its phase and
 position for Chernivtsi, then maps it into the illustrated skyline. The dashboard
-respects reduced-motion settings. Add `?debug=1` to show API links and raw JSON
-diagnostics.
+respects reduced-motion settings. Add `?debug=1` to show API links, raw JSON diagnostics, and a state picker with sample schedules.
 
 The frontend lives in `public/` and is served by Workers Static Assets alongside
 the API. The group selector uses the vendored Choices.js 11.2.4 assets and saves

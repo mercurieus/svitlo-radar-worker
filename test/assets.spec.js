@@ -31,7 +31,7 @@ describe('dashboard and API routing', () => {
   it('serves the frontend modules', async () => {
     const modules = [
       '/app.js', '/services/schedule-api.js', '/shared/dom.js',
-      '/features/groups/group-picker.js', '/features/schedule/schedule.js',
+      '/features/groups/group-picker.js', '/features/schedule/dial-hand.js', '/features/schedule/schedule.js',
       '/features/schedule/schedule-view.js', '/features/sky/sky-view.js', '/features/sky/lunar.js',
       '/vendor/choices-11.2.4/choices.min.js', '/vendor/astronomy-engine-2.1.19/astronomy.min.js',
     ];

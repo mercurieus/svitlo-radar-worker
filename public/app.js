@@ -1,4 +1,5 @@
 import { buildDaySlots, currentSchedule, dayKey } from './features/schedule/schedule.js';
+import { createDialHand } from './features/schedule/dial-hand.js';
 import { createGroupPicker } from './features/groups/group-picker.js';
 import { hours, labels, renderDial, renderSchedule } from './features/schedule/schedule-view.js';
 import { connectMoon } from './features/sky/sky-view.js';
@@ -7,6 +8,10 @@ import { requestJson } from './services/schedule-api.js';
 import { byId as $, element, setText } from './shared/dom.js';
 const debug = new URLSearchParams(location.search).get('debug') === '1';
 $('diagnostics').hidden = !debug;
+$('debug-preview').hidden = !debug;
+const previewSelect = $('preview-power');
+let previewPower = '';
+let previewSlot;
 
 const zone = 'Europe/Kyiv';
 const clockFormat = new Intl.DateTimeFormat('uk-UA', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -19,6 +24,7 @@ const picker = createGroupPicker(groupSelect, $('choices-library'), group => {
   state.group = group;
   loadSchedule();
 });
+const updateDialHand = createDialHand($('dialNeedle'));
 const moon = connectMoon($('lunar'), $('astronomy-library'));
 state.group = picker.initialGroup;
 const tabs = document.querySelectorAll('[data-day]');
@@ -66,6 +72,19 @@ function rebuildSchedule(now) {
   todaySlots = buildDaySlots(todayKey, state.entries);
   tomorrowKey = dayKey(1, now);
   tomorrowSlots = buildDaySlots(tomorrowKey, state.entries);
+  if (previewPower) {
+    const current = [...todaySlots, ...tomorrowSlots].find(slot => now >= slot.start && now < slot.end);
+    const start = current.start;
+    const end = start + 2 * (current.end - start);
+    const sample = slot => {
+      if (previewPower === 'unknown') return { ...slot, state: 'unknown' };
+      if (slot.start >= start && slot.start < end) return { ...slot, state: previewPower };
+      const upcomingOutage = previewPower === 'on' && slot.start >= end && slot.start < end + 3_600_000;
+      return { ...slot, state: upcomingOutage ? 'off' : 'on' };
+    };
+    todaySlots = todaySlots.map(sample);
+    tomorrowSlots = tomorrowSlots.map(sample);
+  }
   renderDial(todaySlots);
   renderSelectedDay();
 }
@@ -73,12 +92,12 @@ function rebuildSchedule(now) {
 function updateCurrentState(now) {
   const hasFreshSchedule = state.status?.status === 'ok' && loadedGroup === state.group &&
     Number.isFinite(scheduleUpdatedAt) && now - scheduleUpdatedAt <= staleAfter;
-  const { power, next, end, minutes } = hasFreshSchedule
+  const { power, next, end, minutes } = (previewPower || hasFreshSchedule)
     ? currentSchedule([...todaySlots, ...tomorrowSlots], now)
     : { power: 'unknown' };
   $('hero').dataset.power = power;
   setText('currentPower', currentLabels[power]);
-  setText('heroTime', next ? clockFormat.format(next.start) : '—');
+  setText('heroTime', next ? clockFormat.format(next.start) : power === 'maybe' ? '' : '—');
 
   if (power === 'off') {
     setText('heroLabel', next ? 'Очікуване відновлення' : 'Відключення за графіком');
@@ -91,9 +110,15 @@ function updateCurrentState(now) {
     setText('heroDetail', next
       ? nextDay + (end ? `До ${end.from}${endDay} · ${hours(minutes)}` : 'Час завершення поки невідомий')
       : 'Найближче відключення не визначено');
+  } else if (power === 'maybe') {
+    setText('heroLabel', labels.maybe);
+    const tomorrow = next && dayKey(0, new Date(next.start)) !== todayKey;
+    setText('heroDetail', next
+      ? tomorrow ? 'Завтра за графіком має бути світло' : 'Із цього часу за графіком має бути світло'
+      : 'Наступний час зі світлом поки невідомий');
   } else {
-    setText('heroLabel', power === 'maybe' ? labels.maybe : 'Стан за графіком невідомий');
-    setText('heroDetail', power === 'maybe' ? 'У графіку позначено можливе відключення' : 'Перегляньте доступні інтервали нижче');
+    setText('heroLabel', 'Стан за графіком невідомий');
+    setText('heroDetail', 'Перегляньте доступні інтервали нижче');
   }
 }
 
@@ -102,7 +127,11 @@ function updateNow(now = new Date(), force = false) {
   if (!force && minute === lastMinute) return;
   lastMinute = minute;
   moon.update(now);
-  if (todayKey !== dayKey(0, now)) rebuildSchedule(now);
+  const slot = Math.floor(now.getTime() / 1_800_000);
+  if (todayKey !== dayKey(0, now) || (previewPower && slot !== previewSlot)) {
+    previewSlot = slot;
+    rebuildSchedule(now);
+  }
 
   const time = clockFormat.format(now);
   $('currentTime').dateTime = time;
@@ -111,10 +140,15 @@ function updateNow(now = new Date(), force = false) {
   updateCurrentState(now);
 
   const start = todaySlots[0].start;
-  const duration = todaySlots.at(-1).end - start;
-  const progress = (now - start) / duration;
-  $('dialNeedle').setAttribute('transform', `rotate(${progress * 360} 130 130)`);
+  const end = todaySlots.at(-1).end;
+  const progress = (now - start) / (end - start);
+  updateDialHand(now, start, end);
   if (timelineMarker) timelineMarker.style.left = `${progress * 100}%`;
+}
+
+function setScheduleLoading(isLoading) {
+  $('hero-loader').hidden = !isLoading;
+  $('chartArea').setAttribute('aria-busy', String(isLoading));
 }
 
 async function loadSchedule(resetError = true) {
@@ -124,6 +158,7 @@ async function loadSchedule(resetError = true) {
   const path = `/api/schedule?group=${encodeURIComponent(group)}`;
   updateDebug(path);
   if (loadedGroup !== group) {
+    setScheduleLoading(true);
     state.entries = [];
     rebuildSchedule(new Date());
     updateNow(new Date(), true);
@@ -147,6 +182,8 @@ async function loadSchedule(resetError = true) {
     scheduleUpdatedAt = undefined;
     if (debug) state.raw.scheduleError = error.message;
     showError(debug ? error.message : 'Не вдалося завантажити графік. Спробуйте оновити дані.');
+  } finally {
+    if (version === scheduleVersion && group === state.group) setScheduleLoading(false);
   }
   rebuildSchedule(new Date());
   updateNow(new Date(), true);
@@ -156,6 +193,7 @@ async function loadSchedule(resetError = true) {
 async function loadAll() {
   if (loading) return;
   loading = true;
+  const versionAtStart = scheduleVersion;
   $('reload').disabled = true;
   showError();
   try {
@@ -170,6 +208,7 @@ async function loadAll() {
     updateNow(new Date(), true);
     await loadSchedule(false);
   } catch (error) {
+    if (versionAtStart === scheduleVersion) setScheduleLoading(false);
     showError(debug ? error.message : 'Не вдалося оновити дані. Спробуйте ще раз.');
   } finally {
     loading = false;
@@ -179,6 +218,15 @@ async function loadAll() {
 }
 
 $('reload').addEventListener('click', loadAll);
+if (debug) {
+  previewSelect.addEventListener('change', () => {
+    previewPower = previewSelect.value;
+    setText('preview-description', previewPower ? 'Тестовий графік' : '');
+    const now = new Date();
+    rebuildSchedule(now);
+    updateNow(now, true);
+  });
+}
 for (const tab of tabs) {
   tab.addEventListener('click', () => {
     state.day = Number(tab.dataset.day);
@@ -192,4 +240,7 @@ loadAll();
 updateNow();
 setInterval(updateNow, 1000);
 setInterval(loadAll, 5 * 60_000);
-document.addEventListener('visibilitychange', () => updateNow());
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateNow(new Date(), true);
+});
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => updateNow(new Date(), true));

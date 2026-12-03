@@ -47,7 +47,7 @@ export function renderSchedule(slots, key, showCurrentTime) {
   if (slots.every(slot => slot.state === 'unknown')) {
     chart.replaceChildren(element('p', 'empty', 'На цю добу поки немає графіка.'));
     setText('totals', '');
-    return;
+    return {};
   }
 
   const bar = element('div', 'timeline');
@@ -84,15 +84,33 @@ export function renderSchedule(slots, key, showCurrentTime) {
   }
   chart.replaceChildren(bar);
 
-  for (const span of spans) {
+  const intervals = spans.map(span => {
     const row = element('li', `event ${span.state}`);
-    row.append(
-      element('span', 'interval-time', `${span.from} – ${span.to}`),
-      element('span', 'state', labels[span.state]),
-      element('span', 'duration', hours((span.end - span.start) / 60_000)),
-    );
+    const time = element('span', 'interval-time', `${span.from} – ${span.to}`);
+    const badge = element('span', 'interval-current', 'Зараз');
+    badge.hidden = true;
+    time.append(badge);
+    row.append(time, element('span', 'state', labels[span.state]),
+      element('span', 'duration', hours((span.end - span.start) / 60_000)));
     eventList.append(row);
+    return { start: span.start, end: span.end, row, badge };
+  });
+
+  let active;
+  function updateActiveInterval(now) {
+    const next = intervals.find(({ start, end }) => now >= start && now < end);
+    if (next === active) return;
+    if (active) {
+      active.row.removeAttribute('aria-current');
+      active.badge.hidden = true;
+    }
+    if (next) {
+      next.row.setAttribute('aria-current', 'time');
+      next.badge.hidden = false;
+    }
+    active = next;
   }
+
   const counts = { on: 0, off: 0, maybe: 0, unknown: 0 };
   for (const slot of slots) counts[slot.state]++;
   const totals = [
@@ -102,5 +120,5 @@ export function renderSchedule(slots, key, showCurrentTime) {
   if (counts.maybe) totals.push(`Можливе заживлення ${hours(counts.maybe * 30)}`);
   if (counts.unknown) totals.push(`Немає даних ${hours(counts.unknown * 30)}`);
   setText('totals', totals.join(' · '));
-  return marker;
+  return { marker, updateActiveInterval: showCurrentTime ? updateActiveInterval : undefined };
 }

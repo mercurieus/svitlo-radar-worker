@@ -311,6 +311,21 @@ p, h1, h2, h3, ul { margin: 0; }
 .event.maybe .state { color: var(--maybe); }
 .event.unknown .state { color: var(--muted); }
 .event.off { background: #241e16; }
+.event[aria-current="time"] {
+  background: #243438;
+  outline: 1px solid var(--cream);
+  outline-offset: -1px;
+}
+.interval-current {
+  display: table;
+  margin-top: 3px;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  color: var(--cream);
+  font-size: .75rem;
+  line-height: 1.4;
+}
 .empty, #error { padding: 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
 #error { margin-bottom: 16px; color: var(--off); overflow-wrap: anywhere; }
 .diagnostics { margin: 20px 0; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }

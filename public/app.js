@@ -38,7 +38,7 @@ let todayKey;
 let tomorrowKey;
 let todaySlots = [];
 let tomorrowSlots = [];
-let timelineMarker;
+let scheduleView;
 let lastMinute;
 
 function showError(message = '') {
@@ -66,8 +66,8 @@ function updateDebug(path) {
 
 function renderSelectedDay() {
   const today = state.day === 0;
-  timelineMarker = renderSchedule(today ? todaySlots : tomorrowSlots, today ? todayKey : tomorrowKey, today);
-  $('legend-now').hidden = !timelineMarker;
+  scheduleView = renderSchedule(today ? todaySlots : tomorrowSlots, today ? todayKey : tomorrowKey, today);
+  $('legend-now').hidden = !scheduleView.marker;
 }
 
 function rebuildSchedule(now) {
@@ -155,7 +155,8 @@ function updateNow(now = new Date(), force = false) {
   const start = todaySlots[0].start;
   const end = todaySlots.at(-1).end;
   updateDialHand(now, start, end);
-  updateTimelineIndicator(timelineMarker, now, start, end);
+  updateTimelineIndicator(scheduleView.marker, now, start, end);
+  scheduleView.updateActiveInterval?.(now);
   if (groupFetchSlot !== undefined && slot !== groupFetchSlot) loadAll();
 }
 

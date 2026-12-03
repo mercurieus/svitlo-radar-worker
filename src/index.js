@@ -100,6 +100,33 @@ function metadata(snapshot, updatedAt) {
   };
 }
 
+async function addressDirectory(request, url) {
+  if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+  const district = url.searchParams.get("district");
+  if (url.searchParams.getAll("district").length !== 1 || !/^(?:[1-9]|1[0-2])$/.test(district ?? "")) {
+    return json({ error: "Invalid district" }, 400);
+  }
+  try {
+    const response = await fetch(`https://24.cv.ua/wp-content/uploads/svitlo/${district}.json`, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(8000),
+      cf: { cacheEverything: true, cacheTtlByStatus: { "200": 3600, "201-599": -1 } },
+    });
+    if (response.ok && response.headers.get("content-type")?.startsWith("application/json")) {
+      return new Response(response.body, {
+        headers: {
+          "Content-Type": "application/json; charset=UTF-8",
+          "Cache-Control": "public, max-age=3600",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+  } catch {
+    // The official lookup is available from the dialog when the feed fails.
+  }
+  return json({ error: "Address directory unavailable" }, 502);
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(refresh(env).catch(error => {
@@ -109,6 +136,7 @@ export default {
   },
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/address-directory") return addressDirectory(request, url);
     if (!["/api/status", "/api/groups", "/api/schedule"].includes(url.pathname)) return json({ error: "Not found" }, 404);
     if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
     const rawGroup = url.searchParams.get("group");

@@ -77,6 +77,20 @@ p, h1, h2, h3, ul { margin: 0; }
 .group-control .choices__list--dropdown .choices__item.is-selected { color: var(--on); }
 .group-control .choices__list--dropdown .choices__item--choice { padding: 11px 12px; }
 .group-control .choices__item--choice + .choices__item--choice { border-top: 1px solid #283b40; }
+.group-lookup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--on);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--on);
+}
+.group-lookup svg { width: 22px; height: 22px; }
+.group-lookup:hover { background: #1c3031; }
 .group-preview-head, .group-preview-next { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .group-preview-label { color: var(--cream); font-size: .94rem; font-weight: 650; }
 .group-preview-state { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .77rem; }
@@ -370,4 +384,40 @@ footer { display: flex; gap: 12px 24px; justify-content: space-between; align-it
 @keyframes owl-blink {
   0%, 69%, 75%, 100% { transform: scaleY(1); }
   72% { transform: scaleY(.12); }
+}
+
+.address-lookup {
+  width: min(430px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--cream);
+}
+.address-lookup::backdrop { background: #031014c9; }
+.address-lookup-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.address-lookup-header h2 { font: 600 1.45rem/1.2 var(--serif); }
+.address-form { display: grid; gap: 10px; margin-block: 14px; }
+.address-form label { display: grid; gap: 4px; }
+.address-lookup :is(input, select, button) {
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid #626d68;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--cream);
+  font: inherit;
+}
+.address-lookup :disabled { opacity: .55; }
+.address-source { margin-top: 10px; color: var(--muted); font-size: .875rem; }
+.address-suggestions { display: grid; gap: 4px; }
+.address-suggestions button { text-align: start; }
+.address-suggestions button:hover { background: #1c3031; }
+.address-lookup #address-apply {
+  margin-top: 10px;
+  background: var(--on);
+  color: var(--ink);
+  font-weight: 650;
 }

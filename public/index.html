@@ -22,9 +22,50 @@
           <label id="group-label" class="visually-hidden" for="group">Черга відключення</label>
           <select id="group"><option value="1">Черга 1</option></select>
         </div>
+        <a class="group-lookup" href="https://oblenergo.cv.ua/shutdowns-search/1/" target="_blank" rel="noopener noreferrer" aria-label="Знайти свою чергу" title="Знайти свою чергу">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="10.5" cy="10.5" r="5.5"/>
+            <path d="m15 15 4.5 4.5"/>
+          </svg>
+        </a>
         <span class="clock">Київ <span aria-hidden="true">·</span> <time id="currentTime">—</time></span>
       </div>
     </header>
+
+    <dialog id="address-lookup" class="address-lookup" aria-labelledby="address-lookup-title">
+      <div class="address-lookup-header">
+        <h2 id="address-lookup-title">Знайти свою чергу</h2>
+        <form method="dialog"><button aria-label="Закрити">×</button></form>
+      </div>
+      <form id="address-form" class="address-form">
+        <label>Дільниця
+          <select name="district" autofocus>
+            <option value="1">Чернівці</option>
+            <option value="2">Вижницька</option>
+            <option value="3">Герцаївська</option>
+            <option value="4">Глибоцька</option>
+            <option value="5">Заставнівська</option>
+            <option value="6">Кіцманська</option>
+            <option value="7">Кельменецька</option>
+            <option value="8">Новоселицька</option>
+            <option value="9">Путильська</option>
+            <option value="10">Сокирянська</option>
+            <option value="11">Сторожинецька</option>
+            <option value="12">Хотинська</option>
+          </select>
+        </label>
+        <label>Населений пункт <input name="city" list="address-cities" autocomplete="off" disabled></label>
+        <datalist id="address-cities"></datalist>
+        <label>Вулиця <input name="street" autocomplete="off" disabled></label>
+        <div id="address-streets" class="address-suggestions" role="group" aria-label="Знайдені вулиці" hidden></div>
+        <label>Номер будинку <input name="house" list="address-houses" autocomplete="off" disabled></label>
+        <datalist id="address-houses"></datalist>
+        <button type="button" id="address-clear">Очистити адресу</button>
+      </form>
+      <p id="address-result" role="status"></p>
+      <button type="button" id="address-apply" hidden>Обрати чергу</button>
+      <p class="address-source">Дані: <a href="https://24.cv.ua/grafik-vidklyuchennya-svitla-chernivtsi/" target="_blank" rel="noopener noreferrer">24.cv.ua</a> · <a href="https://oblenergo.cv.ua/shutdowns-search/1/" target="_blank" rel="noopener noreferrer">Офіційний пошук</a></p>
+    </dialog>
 
     <main>
       <div id="debug-preview" class="debug-preview" hidden>

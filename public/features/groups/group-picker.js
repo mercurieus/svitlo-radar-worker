@@ -1,3 +1,4 @@
+import { setupAddressLookup } from './address-lookup.js';
 import { element } from '../../shared/dom.js';
 import { dayKey } from '../schedule/schedule.js';
 import { labels } from '../schedule/schedule-view.js';
@@ -96,6 +97,18 @@ export function createGroupPicker(select, library, onChange) {
     }
     onChange(group);
   });
+
+  function selectLookupGroup(group) {
+    if (!Array.from(select.options).some(option => option.value === group && !option.disabled)) return false;
+    if (groupPicker) groupPicker.setChoiceByValue(group);
+    else select.value = group;
+    if (select.value !== group) return false;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
+  const lookup = select.ownerDocument.querySelector('.group-lookup');
+  setupAddressLookup(lookup, select.ownerDocument.getElementById('address-lookup'), selectLookupGroup);
 
   if (select.ownerDocument.defaultView.Choices) enhanceGroupPicker();
   else library.addEventListener('load', enhanceGroupPicker, { once: true });

@@ -59,6 +59,33 @@ describe("cached API", () => {
   });
 });
 
+describe("address directory", () => {
+  it("serves a district JSON file without touching the schedule database", async () => {
+    const directory = { "м. Чернівці": { "Тестова": [["1", 6]] } };
+    const upstream = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(directory));
+    const response = await worker.fetch(new Request("https://example.com/api/address-directory?district=1"), {});
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(directory);
+    expect(upstream).toHaveBeenCalledWith(
+      "https://24.cv.ua/wp-content/uploads/svitlo/1.json",
+      expect.objectContaining({ redirect: "manual" }),
+    );
+  });
+
+  it("rejects invalid district IDs without reaching the source", async () => {
+    const upstream = vi.spyOn(globalThis, "fetch");
+    for (const query of ["", "?district=13", "?district=1&district=2", "?district=../1"]) {
+      expect((await request(`/api/address-directory${query}`)).status).toBe(400);
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("returns an unavailable response when the source stops serving JSON", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("<html>Unavailable</html>"));
+    expect((await request("/api/address-directory?district=1")).status).toBe(502);
+  });
+});
+
 describe("refresh", () => {
   it("rejects missing or unsafe upstream configuration before making requests", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch");

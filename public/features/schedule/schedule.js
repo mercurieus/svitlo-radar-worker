@@ -49,10 +49,10 @@ export function currentSchedule(slots, now) {
   const upcoming = slots.slice(index + 1);
   if (power === 'maybe' || power === 'off') {
     const next = upcoming.find(slot => slot.state === 'on');
-    if (!next) return { power };
-    if (power === 'maybe') return { power, next };
+    if (power === 'maybe') return next ? { power, next } : { power };
 
     const firstChange = upcoming.find(slot => slot.state !== 'off');
+    if (!next && firstChange?.state !== 'maybe') return { power };
     if (firstChange === next) return { power, next };
     return {
       power,

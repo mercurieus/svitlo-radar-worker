@@ -99,22 +99,21 @@ function updateCurrentState(now) {
     : { power: 'unknown' };
   $('hero').dataset.power = power;
   setText('currentPower', currentLabels[power]);
-  setText('heroTime', next ? clockFormat.format(next.start) : power === 'maybe' ? '' : '—');
+  const highlighted = possible ?? next;
+  setText('heroTime', highlighted ? clockFormat.format(highlighted.start) : power === 'maybe' ? '' : '—');
 
   if (power === 'off') {
-    const tomorrow = next && dayKey(0, new Date(next.start)) !== todayKey;
-    setText('heroLabel', next
-      ? uncertain ? 'Заживлення за графіком' : 'Очікуване відновлення'
-      : 'Відключення за графіком');
+    const day = slot => dayKey(0, new Date(slot.start)) === todayKey ? 'Сьогодні' : 'Завтра';
     if (possible) {
-      const possibleTomorrow = dayKey(0, new Date(possible.start)) !== todayKey;
-      const sameDay = possibleTomorrow === tomorrow;
-      const when = sameDay ? '' : possibleTomorrow ? 'завтра ' : 'сьогодні ';
-      const day = tomorrow ? 'Завтра' : 'Сьогодні';
-      setText('heroDetail', `${day} · можливе ${when}з ${possible.from}`);
+      setText('heroLabel', labels.maybe);
+      const possibleDay = day(possible);
+      const poweredTime = next && `${day(next) === possibleDay ? '' : day(next).toLowerCase() + ' '}${next.from}`;
+      setText('heroDetail', poweredTime ? `${possibleDay} · світло за графіком з ${poweredTime}` : possibleDay);
     } else {
-      setText('heroDetail', !next ? 'Час відновлення поки невідомий' :
-        tomorrow ? 'Завтра за графіком' : 'Сьогодні за графіком');
+      setText('heroLabel', next
+        ? uncertain ? 'Заживлення за графіком' : 'Очікуване відновлення'
+        : 'Відключення за графіком');
+      setText('heroDetail', next ? `${day(next)} за графіком` : 'Час відновлення поки невідомий');
     }
   } else if (power === 'on') {
     setText('heroLabel', next ? 'Наступне відключення' : 'За графіком є світло');
